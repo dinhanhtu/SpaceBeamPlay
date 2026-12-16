@@ -8,7 +8,6 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import com.airplay.streamer.discovery.AirPlayDevice
 import com.airplay.streamer.router.MediaProjectionConsentActivity
-import com.airplay.streamer.shizuku.ShizukuManager
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.Prefs
 
@@ -20,15 +19,17 @@ object StreamController {
         if (!hasRuntimePermissions(context)) return false
         if (AudioCaptureService.hasActiveProjection) return true
         if (AudioCaptureService.state.value.capturing) return true
-        return shizukuCaptureAvailable(context)
+        return false
     }
 
-    fun shizukuCaptureAvailable(context: Context): Boolean {
-        if (!Prefs(context).useShizukuCapture || Build.VERSION.SDK_INT < 33) return false
-        // May be called from the route provider/tile before any activity initialised Shizuku.
-        ShizukuManager.init(context)
-        ShizukuManager.refresh()
-        return ShizukuManager.status.value == ShizukuManager.Status.READY
+    /** True if PROJECT_MEDIA is already allowed (the consent dialog won't show). */
+    fun projectionPreApproved(context: Context): Boolean = try {
+        val ops = context.getSystemService(Context.APP_OPS_SERVICE) as android.app.AppOpsManager
+        @Suppress("DEPRECATION")
+        ops.unsafeCheckOpNoThrow("android:project_media", android.os.Process.myUid(), context.packageName) ==
+            android.app.AppOpsManager.MODE_ALLOWED
+    } catch (_: Exception) {
+        false
     }
 
     fun runtimePermissions(): Array<String> = buildList {

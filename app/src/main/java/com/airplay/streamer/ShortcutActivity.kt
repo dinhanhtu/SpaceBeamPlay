@@ -11,7 +11,6 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.lifecycleScope
 import com.airplay.streamer.discovery.DiscoveryRepository
 import com.airplay.streamer.service.StreamController
-import com.airplay.streamer.shizuku.ShizukuManager
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -24,7 +23,6 @@ class ShortcutActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ShizukuManager.init(this)
         when (intent.action) {
             ACTION_STOP -> {
                 StreamController.stopAll(this)

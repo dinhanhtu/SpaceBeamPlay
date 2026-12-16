@@ -21,7 +21,7 @@ import com.airplay.streamer.service.StreamController
 
 /**
  * Invisible trampoline that gets everything needed to start streaming to [EXTRA_DEVICE]:
- * runtime permissions, then (unless Shizuku can capture) the MediaProjection consent —
+ * runtime permissions, then the MediaProjection consent —
  * which Android skips without any UI when the PROJECT_MEDIA app-op is pre-approved.
  * Used by the main screen, the Quick Settings tile and the system output switcher.
  */
@@ -29,7 +29,7 @@ class MediaProjectionConsentActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_DEVICE = "device"
-        /** Skip the silent (Shizuku) path, e.g. because it just failed. */
+        /** Skip the silent path, e.g. because it just failed. */
         const val EXTRA_FORCE_PROJECTION = "force_projection"
     }
 

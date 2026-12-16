@@ -61,6 +61,12 @@ android {
             )
         }
         // Same as release minus the notification listener (src/lite manifest); see its comment.
+        // Release with the notification listener declared but disabled until the user opts in (src/dormant manifest).
+        create("dormant") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
+        }
         create("lite") {
             initWith(getByName("release"))
             matchingFallbacks += "release"
@@ -88,7 +94,6 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
-        aidl = true
     }
 }
 
@@ -123,9 +128,6 @@ dependencies {
     // dd-plist for AirPlay 2 binary plist (bplist00) RTSP bodies
     implementation("com.googlecode.plist:dd-plist:1.28")
 
-    // Shizuku: optional privileged helper (skip consent dialogs, silent-phone capture)
-    implementation("dev.rikka.shizuku:api:13.1.5")
-    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     // Unit testing
     testImplementation("junit:junit:4.13.2")

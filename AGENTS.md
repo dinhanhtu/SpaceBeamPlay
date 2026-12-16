@@ -11,7 +11,6 @@ Main areas (v2 engine, see `docs/RESEARCH_AND_ROADMAP.md` for design + verified 
 - `airplay2/AirPlay2Sink.kt`: AirPlay 2 realtime via transient HAP pairing + NTP (mirror pyatv).
 - `audio/AlacEncoder.kt` + `app/src/main/cpp/`: Apple's ALAC encoder via JNI (note the ARM endianness patch in `EndianPortable.c`).
 - `service/`: `AudioCaptureService` (FGS, capture source, OS integration), `StreamController` (entry point), `StreamMediaSession` (remote volume), tile.
-- `shizuku/`: optional privileged helper (one-tap permission grants, AudioPolicy reroute capture).
 - `router/`: MediaRoute2 provider (output switcher, and the routing session that lets volume keys reach our session).
 - `docs/`: protocol notes, research and roadmap.
 - `tools/collect_macos_airplay_logs.sh`: helper for collecting macOS AirPlay logs while capturing a reproduction.

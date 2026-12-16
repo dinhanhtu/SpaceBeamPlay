@@ -20,7 +20,7 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.airplay.streamer.service.MediaInfoTracker
-import com.airplay.streamer.shizuku.ShizukuManager
+import com.airplay.streamer.service.StreamController
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.Prefs
 import com.google.android.material.appbar.MaterialToolbar
@@ -58,22 +58,14 @@ class SettingsActivity : AppCompatActivity() {
             v.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom + dp(32)); insets
         }
         build()
-        // Shizuku's binder arrives asynchronously (after onResume's refresh): follow its status.
-        lifecycleScope.launch {
-            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                ShizukuManager.status.collect { refreshers.forEach { it() } }
-            }
-        }
     }
 
     override fun onResume() {
         super.onResume()
-        ShizukuManager.refresh()
         refreshers.forEach { it() }
     }
 
     private fun build() {
-        shizukuCard()
         section("streaming")
         slider(
             "latency", "how far behind the phone the speakers play. lower = snappier, higher = fewer dropouts on busy wi-fi. applies to the next stream.",
@@ -89,15 +81,15 @@ class SettingsActivity : AppCompatActivity() {
         switch("volume buttons control speakers", "hardware volume keys and the system volume panel adjust the airplay speakers while streaming.", prefs.volumeKeysControlSpeakers) { prefs.volumeKeysControlSpeakers = it }
         slider("stop after silence", "stop streaming when nothing has played for this long, to save battery. 0 = never.", 0f, 60f, 5f, prefs.autoStopMinutes.toFloat(),
             { if (it < 1f) "never" else "${it.toInt()} min" }) { prefs.autoStopMinutes = it.toInt() }
-        switch("auto-play on my speakers", "when music starts on the phone and your last speakers are on the wi-fi, stream there automatically. needs shizuku (or a held capture permission); skipped when headphones are connected.", prefs.autoPlay) { prefs.autoPlay = it }
+        switch("auto-play on my speakers", "when music starts on the phone and your last speakers are on the wi-fi, stream there automatically. needs a held capture permission (see 'skip the capture prompt' below); skipped when headphones are connected.", prefs.autoPlay) { prefs.autoPlay = it }
         switch("reconnect on launch", "when the app opens, reconnect to the speakers you used last.", prefs.autoConnect) { prefs.autoConnect = it }
         switch("keep screen on while streaming", "only while the app is open.", prefs.keepScreenOn) { prefs.keepScreenOn = it }
         switch("now playing card", "show the current track and playback controls in the app.", prefs.showNowPlaying) { prefs.showNowPlaying = it }
 
         section("system integration")
         switch("speakers in the system output switcher", "your airplay speakers appear in the media controls' output picker of any app, like bluetooth devices. hidden while headphones are connected.", prefs.systemSwitcher) { prefs.systemSwitcher = it }
-        action("skip the capture prompt without shizuku", {
-            if (ShizukuManager.projectionPreApproved(this)) "done — android won't ask again"
+        action("skip the capture prompt", {
+            if (StreamController.projectionPreApproved(this)) "done — android won't ask again"
             else "one adb command from a computer, once"
         }) {
             val cmd = "adb shell appops set $packageName PROJECT_MEDIA allow"
@@ -111,10 +103,16 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton(R.string.cancel, null)
                 .show()
         }
-        switch("capture through shizuku", "no screen-capture permission, and the phone speaker is fully bypassed (android 13+).", prefs.useShizukuCapture) { prefs.useShizukuCapture = it }
         action("track info access", {
-            if (MediaInfoTracker.hasNotificationAccess(this)) "allowed — speakers can show what's playing" else "not allowed — tap to allow notification access"
-        }) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            if (!MediaInfoTracker.isListenerBuilt(this)) "not included in this build"
+            else if (MediaInfoTracker.hasNotificationAccess(this)) "allowed — speakers can show what's playing"
+            else "not allowed — tap to allow notification access"
+        }) {
+            if (MediaInfoTracker.isListenerBuilt(this)) {
+                MediaInfoTracker.enableListener(this)
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }
+        }
         action("battery optimisation", {
             val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
             if (pm.isIgnoringBatteryOptimizations(packageName)) "unrestricted — streams won't be killed in the background"
@@ -166,7 +164,7 @@ class SettingsActivity : AppCompatActivity() {
                 |adb:
                 |adb shell am broadcast -p com.airplay.streamer -a com.airplay.streamer.action.START --es device "Kitchen"
                 |
-                |without shizuku, send it as an activity (home assistant command_activity, or am start) so the capture prompt can show.
+                |send it as an activity (home assistant command_activity, or am start) so the capture prompt can show.
                 |
                 |results come back as a com.airplay.streamer.action.RESULT broadcast (action, success, message).
             """.trimMargin()
@@ -192,7 +190,7 @@ class SettingsActivity : AppCompatActivity() {
         action("name on speakers", { prefs.senderName }) { editSenderName() }
         action("share debug log", { "attach this to a github issue if something doesn't work" }) {
             val header = "centuryplay ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · android ${Build.VERSION.RELEASE} (sdk ${Build.VERSION.SDK_INT})\n" +
-                "shizuku: ${ShizukuManager.status.value} · capture pre-approved: ${ShizukuManager.projectionPreApproved(this)}\n\n"
+                "capture pre-approved: ${StreamController.projectionPreApproved(this)}\n\n"
             val text = header + LogServer.snapshot().joinToString("\n")
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
@@ -205,89 +203,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------ actions
-
-    private fun shizukuSummary(): String = when (ShizukuManager.status.value) {
-        ShizukuManager.Status.NOT_INSTALLED -> "not installed"
-        ShizukuManager.Status.NOT_RUNNING -> "installed but not running — open shizuku and start it"
-        ShizukuManager.Status.NO_PERMISSION -> "running — connect centuryplay to it"
-        ShizukuManager.Status.READY -> "connected and active"
-    }
-
-    private fun shizukuButton(): String = when (ShizukuManager.status.value) {
-        ShizukuManager.Status.NOT_INSTALLED -> "get shizuku"
-        ShizukuManager.Status.NOT_RUNNING -> "open shizuku"
-        ShizukuManager.Status.NO_PERMISSION -> "connect"
-        ShizukuManager.Status.READY -> "re-run setup"
-    }
-
-    /** The highlighted card at the top: what Shizuku unlocks, its state and the next step. */
-    private fun shizukuCard() {
-        val card = com.google.android.material.card.MaterialCardView(this).apply {
-            radius = dp(24).toFloat()
-            cardElevation = 0f
-            strokeWidth = 0
-            setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimaryContainer))
-        }
-        val onCard = MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnPrimaryContainer)
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(16)) }
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val icon = android.widget.ImageView(this)
-        head.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(16) })
-        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(TextView(this).apply {
-            text = "shizuku"
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge)
-            setTextColor(onCard)
-        })
-        val status = TextView(this).apply {
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
-            setTextColor(onCard)
-        }
-        titles.addView(status)
-        head.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        col.addView(head)
-        col.addView(TextView(this).apply {
-            text = getString(R.string.shizuku_pluses)
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
-            setTextColor(onCard)
-            setLineSpacing(dp(2).toFloat(), 1f)
-            setPadding(0, dp(14), 0, 0)
-        })
-        val button = com.google.android.material.button.MaterialButton(this).apply { setOnClickListener { onShizukuClicked() } }
-        col.addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.END; topMargin = dp(8)
-        })
-        card.addView(col)
-        container.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(dp(16), dp(8), dp(16), dp(8))
-        })
-        refreshers += {
-            // The real Shizuku icon once it's installed; a plain key until then.
-            val appIcon = runCatching { packageManager.getApplicationIcon(ShizukuManager.PACKAGE) }.getOrNull()
-            if (appIcon != null) {
-                icon.setImageDrawable(appIcon); icon.imageTintList = null
-            } else {
-                icon.setImageResource(R.drawable.ic_shizuku); icon.imageTintList = android.content.res.ColorStateList.valueOf(onCard)
-            }
-            status.text = shizukuSummary()
-            button.text = shizukuButton()
-        }
-        refreshers.last()()
-    }
-
-    private fun onShizukuClicked() {
-        when (ShizukuManager.status.value) {
-            ShizukuManager.Status.NOT_INSTALLED -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/")))
-            ShizukuManager.Status.NOT_RUNNING -> packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")?.let { startActivity(it) }
-            ShizukuManager.Status.NO_PERMISSION -> ShizukuManager.requestPermission()
-            ShizukuManager.Status.READY -> lifecycleScope.launch {
-                val report = ShizukuManager.setupPermissions()
-                MaterialAlertDialogBuilder(this@SettingsActivity).setTitle(R.string.setup_done).setMessage(report)
-                    .setPositiveButton(R.string.ok, null).show()
-                refreshers.forEach { it() }
-            }
-        }
-    }
 
     private fun requestTile() {
         if (Build.VERSION.SDK_INT < 33) return

@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * "Auto-play on my speakers": when any app starts playing and the speakers used last time
  * are on the network, start streaming to them without any interaction.
  *
- * Only acts when capture can start silently (Shizuku, or a held projection) — it never pops
+ * Only acts when capture can start silently (a held projection) — it never pops
  * up UI on its own — and never when a stream is already running or headphones are in use.
  * Stopping a stream by hand suppresses auto-play for an hour (you wanted the phone speaker).
  */
@@ -48,7 +48,7 @@ class AutoPlayWatcher(private val context: Context) {
         if (AudioCaptureService.state.value.capturing) return
         if (headphonesConnected()) return
         if (!StreamController.canConnectSilently(context)) {
-            LogServer.log("Auto-play: $pkg started, but capture can't start silently (set up Shizuku)")
+            LogServer.log("Auto-play: $pkg started, but capture can't start silently")
             return
         }
         val wanted = prefs.lastSpeakers

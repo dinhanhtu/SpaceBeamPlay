@@ -79,11 +79,6 @@ class Prefs(context: Context) {
         get() = raw.getBoolean("show_now_playing", true)
         set(v) = raw.edit().putBoolean("show_now_playing", v).apply()
 
-    /** Capture through Shizuku (no consent dialog, phone stays silent) when available. */
-    var useShizukuCapture: Boolean
-        get() = raw.getBoolean("use_shizuku_capture", true)
-        set(v) = raw.edit().putBoolean("use_shizuku_capture", v).apply()
-
     /** List AirPlay speakers in the system Output Switcher of whatever app is playing. */
     var systemSwitcher: Boolean
         get() = raw.getBoolean("system_switcher", true)

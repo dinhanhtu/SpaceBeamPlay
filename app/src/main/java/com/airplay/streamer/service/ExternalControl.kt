@@ -10,7 +10,6 @@ import com.airplay.streamer.discovery.AirPlayDevice
 import com.airplay.streamer.discovery.DiscoveryRepository
 import com.airplay.streamer.engine.SinkFactory
 import com.airplay.streamer.engine.Transport
-import com.airplay.streamer.shizuku.ShizukuManager
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.Prefs
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *  - SET_VOLUME  `volume` = 0-100; optional `device` = only those speakers, else the group
  *
  * Sent as a broadcast ([ExternalControlReceiver]) or as an activity ([ExternalControlActivity]);
- * the activity can also show the capture prompt when Shizuku isn't set up. Every command
+ * the activity can also show the capture prompt. Every command
  * answers with a `com.airplay.streamer.action.RESULT` broadcast (`action`, `success`, `message`).
  */
 object ExternalControl {
@@ -53,7 +52,6 @@ object ExternalControl {
             LogServer.log("External control: ignored ${action.removePrefix(PREFIX)} (turn on \"allow external control\" in settings)")
             return done()
         }
-        ShizukuManager.init(context)
         val names = intent.getStringExtra(EXTRA_DEVICE)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
         scope.launch {
             val result = try {
@@ -85,7 +83,7 @@ object ExternalControl {
         val prefs = Prefs(context)
         if (names.isEmpty() && prefs.lastSpeakers.isEmpty()) return Result(false, "no device given and no speakers used before")
         if (!fromActivity && !StreamController.canConnectSilently(context)) {
-            return Result(false, "capture needs approval: set up shizuku, run the adb appops command, or send this as an activity intent")
+            return Result(false, "capture needs approval: run the adb appops command, or send this as an activity intent")
         }
         val repo = DiscoveryRepository.getInstance(context)
         repo.startDiscovery()
