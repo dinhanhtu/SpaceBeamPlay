@@ -184,7 +184,7 @@ see [docs/airplay_protocol.md](docs/AIRPLAY_PROTOCOL.md) for detailed protocol d
 ## limitations
 
 - some apps block audio capture (netflix, apple music) — centuryplay tells you when that happens.
-- latency: ~0.2 s by default (adjustable 0.15–4 s; raise it if speakers drop out on busy wi-fi); use the per-speaker audio delay to line up speakers or video.
+- latency: 1 s by default (adjustable 0.15–4 s; lower it for snappier playback on a good network); use the per-speaker audio delay to line up speakers or video.
 - fairplay-only receivers can't be supported.
 
 ## changelog
