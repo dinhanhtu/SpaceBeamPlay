@@ -2,6 +2,7 @@ package com.airplay.streamer
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
@@ -31,10 +32,10 @@ import com.airplay.streamer.engine.SpeakerStatus
 import com.airplay.streamer.service.AudioCaptureService
 import com.airplay.streamer.service.MediaInfoTracker
 import com.airplay.streamer.service.StreamController
-import com.airplay.streamer.shizuku.ShizukuManager
 import com.airplay.streamer.ui.MainViewModel
 import com.airplay.streamer.ui.SpeakerAdapter
 import com.airplay.streamer.ui.SpeakerRow
+import com.airplay.streamer.util.Alerts
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.Prefs
 import com.google.android.material.color.DynamicColors
@@ -71,26 +72,21 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         prefs = Prefs(this)
-        if (prefs.debugLogServer || BuildConfig.DEBUG) LogServer.start()
-        ShizukuManager.init(this)
+        if (prefs.debugLogServer || BuildConfig.DEBUG) LogServer.start(prefs.logToken)
 
         setupInsets()
         setupList()
         if (tabletPane) renderNowPlaying(lastMedia)
         setupControls()
         observe()
-        // Without this Android 17+ hides every speaker: ask right away. With Shizuku installed
-        // the setup card's one tap grants it (its binder isn't connected yet at this point).
-        if (savedInstanceState == null && Prefs.needsLocalNetworkPermission(this) &&
-            ShizukuManager.status.value == ShizukuManager.Status.NOT_INSTALLED
-        ) {
+        // Without this Android 17+ hides every speaker: ask right away.
+        if (savedInstanceState == null && Prefs.needsLocalNetworkPermission(this)) {
             permissionLauncher.launch(arrayOf(Prefs.LOCAL_NETWORK))
         }
     }
 
     override fun onResume() {
         super.onResume()
-        ShizukuManager.refresh()
         viewModel.refreshTracker()
         viewModel.onForeground()
         checkForManualDevice()
@@ -321,9 +317,6 @@ class MainActivity : AppCompatActivity() {
         }
         binding.setupDismiss.setOnClickListener {
             dismissedSetup = binding.setupTitle.text.toString()
-            if (dismissedSetup == getString(R.string.setup_tip_title) || dismissedSetup == getString(R.string.setup_start_title)) {
-                prefs.raw.edit().putBoolean("shizuku_tip_dismissed", true).apply()
-            }
             binding.setupCard.visibility = View.GONE
         }
     }
@@ -360,11 +353,6 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 AudioCaptureService.sleepAt.collect { renderBottomPanel() }
-            }
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(ShizukuManager.status, ShizukuManager.privileged) { a, b -> a to b }.collect { updateSetupCard() }
             }
         }
         lifecycleScope.launch {
@@ -452,23 +440,16 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ setup card
 
-    private enum class Setup { LOCAL_NETWORK, PERMISSIONS, SHIZUKU_PERMISSION, SHIZUKU_SETUP, NOTIFICATION_ACCESS, SHIZUKU_TIP, SHIZUKU_START }
+    private enum class Setup { LOCAL_NETWORK, PERMISSIONS, NOTIFICATION_ACCESS, NOTIFICATIONS }
 
     private fun pendingSetup(): Setup? {
-        val shizuku = ShizukuManager.status.value
-        val needsProjectionApproval = !ShizukuManager.projectionPreApproved(this)
-        val hasListener = MediaInfoTracker.hasNotificationAccess(this)
+        // The lite build has no listener to grant, so there is nothing to ask for.
+        val hasListener = !MediaInfoTracker.isListenerBuilt(this) || MediaInfoTracker.hasNotificationAccess(this)
         return when {
-            shizuku == ShizukuManager.Status.NO_PERMISSION -> Setup.SHIZUKU_PERMISSION
-            // One Shizuku tap grants local network too, so it goes first when available.
-            shizuku == ShizukuManager.Status.READY && (needsProjectionApproval || !hasListener || !StreamController.hasRuntimePermissions(this)) -> Setup.SHIZUKU_SETUP
             Prefs.needsLocalNetworkPermission(this) -> Setup.LOCAL_NETWORK
             !StreamController.hasRuntimePermissions(this) -> Setup.PERMISSIONS
             !hasListener && prefs.showNowPlaying -> Setup.NOTIFICATION_ACCESS
-            // Dismissing either Shizuku tip hides it for good.
-            prefs.raw.getBoolean("shizuku_tip_dismissed", false) -> null
-            shizuku == ShizukuManager.Status.NOT_INSTALLED -> Setup.SHIZUKU_TIP
-            shizuku == ShizukuManager.Status.NOT_RUNNING -> Setup.SHIZUKU_START
+            !Alerts.notificationsEnabled(this) -> Setup.NOTIFICATIONS
             else -> null
         }
     }
@@ -478,11 +459,8 @@ class MainActivity : AppCompatActivity() {
         val (title, text, button) = when (setup) {
             Setup.LOCAL_NETWORK -> Triple(R.string.setup_network_title, R.string.setup_network_text, R.string.setup_network_button)
             Setup.PERMISSIONS -> Triple(R.string.setup_permissions_title, R.string.setup_permissions_text, R.string.setup_permissions_button)
-            Setup.SHIZUKU_PERMISSION -> Triple(R.string.setup_shizuku_perm_title, R.string.setup_shizuku_perm_text, R.string.setup_shizuku_perm_button)
-            Setup.SHIZUKU_SETUP -> Triple(R.string.setup_shizuku_title, R.string.setup_shizuku_text, R.string.setup_shizuku_button)
             Setup.NOTIFICATION_ACCESS -> Triple(R.string.setup_listener_title, R.string.setup_listener_text, R.string.setup_listener_button)
-            Setup.SHIZUKU_TIP -> Triple(R.string.setup_tip_title, R.string.setup_tip_text, R.string.setup_tip_button)
-            Setup.SHIZUKU_START -> Triple(R.string.setup_start_title, R.string.setup_start_text, R.string.setup_start_button)
+            Setup.NOTIFICATIONS -> Triple(R.string.setup_notifications_title, R.string.setup_notifications_text, R.string.setup_notifications_button)
             null -> {
                 binding.setupCard.visibility = View.GONE
                 return
@@ -490,9 +468,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (dismissedSetup == getString(title)) return
         binding.setupTitle.setText(title)
-        binding.setupText.text = if (setup == Setup.SHIZUKU_TIP || setup == Setup.SHIZUKU_START) {
-            getString(text) + "\n" + getString(R.string.shizuku_pluses)
-        } else getString(text)
+        binding.setupText.setText(text)
         binding.setupButton.setText(button)
         binding.setupButton.isEnabled = true
         binding.setupCard.visibility = View.VISIBLE
@@ -508,27 +484,19 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 Setup.PERMISSIONS -> permissionLauncher.launch(StreamController.runtimePermissions())
-                Setup.SHIZUKU_PERMISSION -> ShizukuManager.requestPermission()
-                Setup.SHIZUKU_SETUP -> {
-                    binding.setupButton.isEnabled = false
-                    lifecycleScope.launch {
-                        val report = ShizukuManager.setupPermissions()
-                        viewModel.refreshTracker()
-                        // Local network may have just been granted: discovery started without it.
-                        viewModel.refreshDiscovery()
-                        MaterialAlertDialogBuilder(this@MainActivity)
-                            .setTitle(R.string.setup_done)
-                            .setMessage(report)
-                            .setPositiveButton(R.string.ok, null)
-                            // The listener grant shows up in settings a moment later than the others.
-                            .setOnDismissListener { updateSetupCard() }
-                            .show()
-                        updateSetupCard()
+                Setup.NOTIFICATION_ACCESS -> {
+                    MediaInfoTracker.enableListener(this)
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
+                Setup.NOTIFICATIONS -> {
+                    if (Build.VERSION.SDK_INT >= 33 && !prefs.raw.getBoolean("asked_notifications", false)) {
+                        prefs.raw.edit().putBoolean("asked_notifications", true).apply()
+                        permissionLauncher.launch(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS))
+                    } else {
+                        // Sideloaded APKs hit "restricted settings": "Allow restricted settings" lives only on App info.
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
                     }
                 }
-                Setup.NOTIFICATION_ACCESS -> startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                Setup.SHIZUKU_TIP -> startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://shizuku.rikka.app/")))
-                Setup.SHIZUKU_START -> packageManager.getLaunchIntentForPackage(ShizukuManager.PACKAGE)?.let { startActivity(it) }
             }
         }
     }

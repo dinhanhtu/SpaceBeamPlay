@@ -9,10 +9,10 @@ import android.provider.Settings
 class Prefs(context: Context) {
     private val app = context.applicationContext
     val raw: SharedPreferences = app.getSharedPreferences(NAME, Context.MODE_PRIVATE)
-    private val secrets: SharedPreferences = app.getSharedPreferences("airplay_secrets", Context.MODE_PRIVATE)
+    private val secrets = SecretStore(app.getSharedPreferences("airplay_secrets", Context.MODE_PRIVATE))
 
     var latencyMs: Int
-        get() = raw.getInt("latency_ms", 200)
+        get() = raw.getInt("latency_ms", 1000)
         set(v) = raw.edit().putInt("latency_ms", v).apply()
 
     /** Send uncompressed PCM instead of ALAC (more bandwidth, zero encode cost). */
@@ -79,11 +79,6 @@ class Prefs(context: Context) {
         get() = raw.getBoolean("show_now_playing", true)
         set(v) = raw.edit().putBoolean("show_now_playing", v).apply()
 
-    /** Capture through Shizuku (no consent dialog, phone stays silent) when available. */
-    var useShizukuCapture: Boolean
-        get() = raw.getBoolean("use_shizuku_capture", true)
-        set(v) = raw.edit().putBoolean("use_shizuku_capture", v).apply()
-
     /** List AirPlay speakers in the system Output Switcher of whatever app is playing. */
     var systemSwitcher: Boolean
         get() = raw.getBoolean("system_switcher", true)
@@ -140,17 +135,22 @@ class Prefs(context: Context) {
     fun setTransportOverride(identity: String, t: com.airplay.streamer.engine.Transport?) =
         raw.edit().apply { if (t == null) remove("transport_$identity") else putString("transport_$identity", t.name) }.apply()
 
-    fun password(identity: String): String? = secrets.getString("pw_$identity", null)
+    fun password(identity: String): String? = secrets.get("pw_$identity")
     fun setPassword(identity: String, password: String?) =
-        secrets.edit().apply { if (password == null) remove("pw_$identity") else putString("pw_$identity", password) }.apply()
+        if (password == null) secrets.remove("pw_$identity") else secrets.put("pw_$identity", password)
+
+    /** Shared secret the debug log server demands (`?t=<token>`), created on first use. */
+    val logToken: String
+        get() = secrets.get("log_token") ?: ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+            .joinToString("") { "%02x".format(it) }.also { secrets.put("log_token", it) }
 
     /** Long-term AirPlay 2 pairings (HAP), per receiver. */
     val hapStore = object : com.airplay.streamer.airplay2.HapCredentialStore {
         override fun load(identity: String) =
-            com.airplay.streamer.airplay2.HapCredentials.parse(secrets.getString("hap_$identity", null))
+            com.airplay.streamer.airplay2.HapCredentials.parse(secrets.get("hap_$identity"))
         override fun save(identity: String, credentials: com.airplay.streamer.airplay2.HapCredentials) =
-            secrets.edit().putString("hap_$identity", credentials.serialize()).apply()
-        override fun clear(identity: String) = secrets.edit().remove("hap_$identity").apply()
+            secrets.put("hap_$identity", credentials.serialize())
+        override fun clear(identity: String) = secrets.remove("hap_$identity")
     }
 
     /** Custom name shown on receivers; empty = automatic. */

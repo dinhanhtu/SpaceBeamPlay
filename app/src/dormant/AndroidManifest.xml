@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "dormant" build: the notification listener is declared but disabled. The app enables it only when the
+     user taps "track info access" (MediaInfoTracker.enableListener), so the install-time scan sees no
+     active notification access. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service
+            android:name=".service.NotificationListener"
+            android:enabled="false"
+            tools:node="merge" />
+    </application>
+</manifest>

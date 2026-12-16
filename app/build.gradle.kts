@@ -34,17 +34,43 @@ android {
         }
     }
 
+    // Release key lives outside the repo; release.sh exports these. Without them the release build is unsigned.
+    val keystorePath: String? = System.getenv("CENTURYPLAY_KEYSTORE")
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("CENTURYPLAY_STORE_PASS")
+                keyAlias = System.getenv("CENTURYPLAY_KEY_ALIAS")
+                keyPassword = System.getenv("CENTURYPLAY_STORE_PASS")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isDebuggable = true
         }
         release {
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        // Same as release minus the notification listener (src/lite manifest); see its comment.
+        // Release with the notification listener declared but disabled until the user opts in (src/dormant manifest).
+        create("dormant") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
+        }
+        create("lite") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -68,7 +94,6 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
-        aidl = true
     }
 }
 
@@ -103,9 +128,6 @@ dependencies {
     // dd-plist for AirPlay 2 binary plist (bplist00) RTSP bodies
     implementation("com.googlecode.plist:dd-plist:1.28")
 
-    // Shizuku: optional privileged helper (skip consent dialogs, silent-phone capture)
-    implementation("dev.rikka.shizuku:api:13.1.5")
-    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     // Unit testing
     testImplementation("junit:junit:4.13.2")

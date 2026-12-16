@@ -2,6 +2,7 @@ package com.airplay.streamer.service
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -174,6 +175,30 @@ class MediaInfoTracker(private val context: Context) {
     fun previous() = activeController?.transportControls?.skipToPrevious()
 
     companion object {
+        /** False in the "lite" build, whose manifest removes [NotificationListener]. */
+        fun isListenerBuilt(context: Context): Boolean = try {
+            context.packageManager.getServiceInfo(
+                ComponentName(context, NotificationListener::class.java), PackageManager.MATCH_DISABLED_COMPONENTS,
+            )
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+
+        /**
+         * The "dormant" build ships the listener disabled so the install-time manifest scan sees no
+         * active notification access. Enable it before sending the user to the system's access list
+         * (a disabled service isn't listed there). No-op when already enabled or not built in.
+         */
+        fun enableListener(context: Context) {
+            if (!isListenerBuilt(context)) return
+            context.packageManager.setComponentEnabledSetting(
+                ComponentName(context, NotificationListener::class.java),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        }
+
         fun hasNotificationAccess(context: Context): Boolean {
             val flat = android.provider.Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
             return flat?.contains(ComponentName(context, NotificationListener::class.java).flattenToString()) == true

@@ -11,7 +11,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.airplay.streamer.databinding.ActivityTileDeviceBinding
 import com.airplay.streamer.engine.SpeakerStatus
 import com.airplay.streamer.service.StreamController
-import com.airplay.streamer.shizuku.ShizukuManager
 import com.airplay.streamer.ui.MainViewModel
 import com.airplay.streamer.ui.SpeakerAdapter
 import com.google.android.material.color.DynamicColors
@@ -31,7 +30,6 @@ class TileDeviceActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityTileDeviceBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        ShizukuManager.init(this)
         binding.root.setOnClickListener { finish() }
 
         val adapter = SpeakerAdapter(

@@ -11,7 +11,6 @@ import com.airplay.streamer.TileDeviceActivity
 import com.airplay.streamer.discovery.DiscoveryRepository
 import com.airplay.streamer.engine.SessionState
 import com.airplay.streamer.engine.SpeakerStatus
-import com.airplay.streamer.shizuku.ShizukuManager
 import com.airplay.streamer.util.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +30,6 @@ class AirPlayTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
-        ShizukuManager.init(this)
         DiscoveryRepository.getInstance(this).startDiscovery()
         job = scope.launch { AudioCaptureService.state.collect { updateTile(it) } }
     }

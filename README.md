@@ -37,16 +37,13 @@ centuryplay completes the chain by letting android devices stream system audio t
 - **remote control from the speaker side** (dacp): receiver remotes can play/pause/skip and change volume.
 - **recent groups**: one tap brings back "living room + kitchen".
 - **per-speaker audio delay** to line up speakers or match video, and an option to keep game sounds on the phone.
-- **optional shizuku mode**: one-tap setup that removes every permission prompt and bypasses the phone speaker completely.
 
 ## lossless & hi-res audio
 
 ### does it work with apple music?
 
-yes, with [shizuku](https://shizuku.rikka.app/): shizuku mode reroutes the media audio to centuryplay instead of
-recording it, and that includes apps like apple music that only allow capture by the system. without shizuku, apple music
-blocks capture (android would only give 16 khz mono); most other apps (e.g. spotify, youtube music, vlc, podcast apps,
-browsers) work either way, and the app tells you when one blocks capture.
+no. apple music blocks capture (android would only give 16 khz mono). most other apps (e.g. spotify, youtube music, vlc,
+podcast apps, browsers) work, and the app tells you when one blocks capture.
 
 ### android audio resampling
 
@@ -76,9 +73,8 @@ bottom line: excellent quality, but not bit-perfect hi-res. cd quality (16-bit/4
 
 ## requirements
 
-- android 11 (api 30) or higher. android 13+ for shizuku capture.
+- android 11 (api 30) or higher.
 - airplay-compatible receiver (e.g. shairport-sync, airport express, homepod, apple tv, sonos, macs).
-- optional: [shizuku](https://shizuku.rikka.app/) for the no-prompt, silent-phone experience.
 
 ## installation
 
@@ -105,13 +101,20 @@ bottom line: excellent quality, but not bit-perfect hi-res. cd quality (16-bit/4
 download `centuryplay-v2.1.2.apk` from the [latest release](https://github.com/g8row/centuryplay/releases/latest). it installs over v2.0 and v1.x.
 every push to master also builds a debug apk (actions → build → artifacts).
 
+#### sideloaded apk: notifications denied (android 13+)
+
+an apk installed outside the play store is under android's *restricted settings*: the notifications toggle says "app was denied access" / "restricted permission", and turning off play protect doesn't lift it. streaming works anyway; only the notification banners are lost, and alerts show as short on-screen messages instead. to get the banners back, either:
+
+- app info → ⋮ (top right) → **allow restricted settings**, then turn notifications on (the main screen has a "notification settings" button that opens app info), or
+- `adb shell pm grant com.airplay.streamer android.permission.POST_NOTIFICATIONS`
+
 ## usage
 
 1. open centuryplay and tap a speaker. that's it — tap more speakers to add them, tap again to remove.
-2. the first time, android asks to allow audio capture (skipped entirely with shizuku).
+2. the first time, android asks to allow audio capture (see below to skip it).
 3. from then on you can also use the media controls' output picker, the quick settings tile, the widget or the volume buttons.
 
-### skip the capture prompt without shizuku (adb)
+### skip the capture prompt (adb)
 
 connect the phone once with usb debugging on and run:
 
@@ -119,7 +122,7 @@ connect the phone once with usb debugging on and run:
 adb shell appops set com.airplay.streamer PROJECT_MEDIA allow
 ```
 
-android then stops asking for the screen-capture approval (`... PROJECT_MEDIA default` undoes it). this only skips the prompt: it doesn't reroute audio or bypass apps that block capture, which is what shizuku is for. some manufacturers ignore or reset it. (tip from [vistvan20002-cpu's fork](https://github.com/vistvan20002-cpu/centuryplay).)
+android then stops asking for the screen-capture approval (`... PROJECT_MEDIA default` undoes it). this only skips the prompt: it doesn't bypass apps that block capture. some manufacturers ignore or reset it. (tip from [vistvan20002-cpu's fork](https://github.com/vistvan20002-cpu/centuryplay).)
 
 ### control from home assistant, tasker or adb
 
@@ -138,15 +141,9 @@ adb shell am broadcast -p com.airplay.streamer -a com.airplay.streamer.action.SE
 ```
 
 the broadcast must name the package (`-p com.airplay.streamer`, tasker's "package" field): android drops broadcasts that don't. home assistant companion app: `command_broadcast_intent` with `intent_package_name: com.airplay.streamer` and the action above, or `command_activity`.
-broadcasts can only start streaming when capture needs no prompt (shizuku, or the adb appops command); send the
+broadcasts can only start streaming when capture needs no prompt (the adb appops command); send the
 command as an activity (`command_activity`, `am start -a …`) and centuryplay can show the prompt itself.
 each command answers with a `com.airplay.streamer.action.RESULT` broadcast (`action`, `success`, `message`) for tasker.
-
-### shizuku (recommended)
-
-install and start [shizuku](https://shizuku.rikka.app/), then tap "set up" on the card in centuryplay. it grants, once:
-the screen-capture approval (no more prompt), notification access (track info), battery exemption, and lets centuryplay
-*reroute* media audio instead of copying it — the phone speaker is bypassed and nothing shows the "casting" indicator.
 
 ## how it works
 
@@ -162,7 +159,7 @@ uses android's `audioplaybackcapture` api to capture system audio, then streams 
 
 ### technical details
 
-- capture: mediaprojection playback capture, or an audiopolicy loopback mix via shizuku (shell user).
+- capture: mediaprojection playback capture.
 - audio: alac (apple's reference encoder via jni) or l16, 352 frames per packet, 44.1 khz stereo.
 - transport: rtp over udp; rtsp control; lost packets resent from an ~8 s backlog.
 - timing: ntp-style timing + sync packets derived from the capture clock (no drift), shared by all speakers (multi-room).
@@ -186,8 +183,8 @@ see [docs/airplay_protocol.md](docs/AIRPLAY_PROTOCOL.md) for detailed protocol d
 
 ## limitations
 
-- some apps block audio capture (netflix; apple music unless you use shizuku mode) — centuryplay tells you when that happens.
-- latency: ~0.2 s by default (adjustable 0.15–4 s; raise it if speakers drop out on busy wi-fi); use the per-speaker audio delay to line up speakers or video.
+- some apps block audio capture (netflix, apple music) — centuryplay tells you when that happens.
+- latency: 1 s by default (adjustable 0.15–4 s; lower it for snappier playback on a good network); use the per-speaker audio delay to line up speakers or video.
 - fairplay-only receivers can't be supported.
 
 ## changelog
@@ -246,7 +243,6 @@ see [development.md](DEVELOPMENT.md) for notes.
 - networking: raw sockets, nsdmanager (jmdns fallback)
 - audio: apple alac encoder (ndk/jni)
 - crypto: bouncycastle, platform chacha20-poly1305
-- optional: shizuku api
 
 ## contributing
 
@@ -261,7 +257,7 @@ gnu agpl v3. see [license](LICENSE). bundled apple alac codec: apache 2.0 (app/s
 - [shairport-sync](https://github.com/mikebrady/shairport-sync)
 - [pyatv](https://github.com/postlund/pyatv) and [owntone](https://github.com/owntone/owntone-server) (airplay 2 reference)
 - [apple alac](https://github.com/macosforge/alac) (apache 2.0)
-- [scrcpy](https://github.com/Genymobile/scrcpy) (audio policy capture technique) and [shizuku](https://github.com/RikkaApps/Shizuku)
+- [scrcpy](https://github.com/Genymobile/scrcpy) (audio policy capture technique)
 - [unofficial airplay protocol spec](https://nto.github.io/AirPlay.html)
 
 ---

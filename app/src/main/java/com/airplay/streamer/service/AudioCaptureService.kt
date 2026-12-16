@@ -30,7 +30,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
@@ -42,10 +41,9 @@ import com.airplay.streamer.engine.PcmSource
 import com.airplay.streamer.engine.SessionSettings
 import com.airplay.streamer.engine.SessionState
 import com.airplay.streamer.engine.SpeakerStatus
-import com.airplay.streamer.engine.StreamPcmSource
 import com.airplay.streamer.engine.StreamSession
 import com.airplay.streamer.engine.TrackMetadata
-import com.airplay.streamer.shizuku.ShizukuManager
+import com.airplay.streamer.util.Alerts
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.Prefs
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -71,11 +69,9 @@ import java.io.ByteArrayOutputStream
  * Foreground service that owns a [StreamSession]: it captures the phone's media audio and
  * streams it to one or more AirPlay speakers.
  *
- * Capture source, in order of preference:
- *  1. Shizuku (shell-user AudioPolicy loopback): no consent dialog, phone speaker silent.
- *  2. MediaProjection playback capture: needs a one-time consent (skipped when the
- *     PROJECT_MEDIA app-op is pre-approved, e.g. by Shizuku setup); the projection token is
- *     kept between sessions so reconnects never ask again.
+ * Capture source: MediaProjection playback capture. It needs a one-time consent (skipped when
+ * the PROJECT_MEDIA app-op is pre-approved, e.g. via adb); the projection token is kept
+ * between sessions so reconnects never ask again.
  *
  * Everything the UI, tile and route provider need is exposed through [state]; commands go
  * through [StreamController].
@@ -83,8 +79,6 @@ import java.io.ByteArrayOutputStream
 class AudioCaptureService : Service() {
 
     companion object {
-        @Volatile private var shizukuAlertShown = false
-
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_ID = "airplay_streaming"
         private const val ALERT_CHANNEL_ID = "airplay_alerts"
@@ -137,8 +131,6 @@ class AudioCaptureService : Service() {
     private var mediaProjection: MediaProjection? = null
     private var session: StreamSession? = null
     private var sessionJobs = mutableListOf<Job>()
-    private var shizukuPipe: ParcelFileDescriptor? = null
-    private var reroutedCapture = false
 
     private lateinit var tracker: MediaInfoTracker
     private var mediaSession: StreamMediaSession? = null
@@ -158,7 +150,6 @@ class AudioCaptureService : Service() {
         prefs = Prefs(this)
         tracker = MediaInfoTracker(this)
         createChannels()
-        ShizukuManager.init(this)
         restoreAfterCrash()
     }
 
@@ -225,7 +216,7 @@ class AudioCaptureService : Service() {
                 if (mediaProjection === projection) {
                     LogServer.log("MediaProjection revoked")
                     mediaProjection = null
-                    if (session != null && !reroutedCapture) {
+                    if (session != null) {
                         endSession("capture permission was revoked")
                         notifyAlert(getString(R.string.alert_capture_stopped))
                     }
@@ -285,9 +276,9 @@ class AudioCaptureService : Service() {
         standbyJob?.cancel()
         stopJob?.join()
         val source = openSource() ?: run {
-            LogServer.log("No capture source available (need consent or Shizuku)")
+            LogServer.log("No capture source available (need consent)")
             pendingConsentDevice?.let { device ->
-                // Shizuku capture failed and there's no projection yet: ask for consent
+                // There's no projection yet: ask for consent
                 // (allowed while our UI is in front; otherwise the alert explains).
                 val started = runCatching {
                     startActivity(
@@ -333,36 +324,6 @@ class AudioCaptureService : Service() {
     }
 
     private suspend fun openSource(): PcmSource? {
-        if (prefs.useShizukuCapture && Build.VERSION.SDK_INT >= 33) {
-            val svc = ShizukuManager.awaitPrivileged(1500)
-            if (svc != null) {
-                try {
-                    val keepLocal = !prefs.silencePhone
-                    val pfd = try {
-                        svc.startCaptureForUsages(keepLocal, prefs.captureUsages)
-                    } catch (e: Exception) {
-                        svc.startCapture(keepLocal) // older helper process
-                    }
-                    shizukuPipe = pfd
-                    reroutedCapture = !keepLocal
-                    return StreamPcmSource(ParcelFileDescriptor.AutoCloseInputStream(pfd), "Shizuku ${if (keepLocal) "capture" else "reroute"}") {
-                        runCatching { svc.stopCapture() }
-                    }
-                } catch (e: Exception) {
-                    LogServer.log("Shizuku capture failed, falling back to MediaProjection: ${e.message}")
-                }
-            } else if (ShizukuManager.status.value == ShizukuManager.Status.READY) {
-                // Shizuku runs and we have permission, but its helper never handed the service over:
-                // typically the Shizuku app outlived a server restart and lost its link to the server.
-                LogServer.log("Shizuku: privileged service didn't connect, falling back to MediaProjection")
-                // Once per app process: it stays broken until the user restarts Shizuku.
-                if (!shizukuAlertShown) {
-                    shizukuAlertShown = true
-                    notifyAlert(getString(R.string.alert_shizuku_unresponsive))
-                }
-            }
-        }
-        reroutedCapture = false
         val projection = mediaProjection ?: return null
         return try {
             val config = AudioPlaybackCaptureConfiguration.Builder(projection)
@@ -392,7 +353,7 @@ class AudioCaptureService : Service() {
 
     private fun onSessionStarted(s: StreamSession) {
         acquireLocks()
-        if (prefs.silencePhone && !reroutedCapture) silencePhone()
+        if (prefs.silencePhone) silencePhone()
         tracker.start()
         val ms = StreamMediaSession(this, tracker) { v -> s.setGroupVolume(v); persistVolumes(s) }
         mediaSession = ms
@@ -463,7 +424,7 @@ class AudioCaptureService : Service() {
                     }.getOrDefault(pkg)
                     LogServer.log("$app is playing but capture is silent — app blocks capture")
                     withContext(Dispatchers.Main) {
-                        notifyAlert(getString(if (reroutedCapture) R.string.alert_capture_blocked_hard else R.string.alert_capture_blocked, app))
+                        notifyAlert(getString(R.string.alert_capture_blocked, app))
                     }
                 }
             }
@@ -506,18 +467,12 @@ class AudioCaptureService : Service() {
         tracker.stop()
         restorePhoneVolume()
         releaseLocks()
-        val pipe = shizukuPipe
-        shizukuPipe = null
-        // A new session must not start until this one's capture is fully released (the
-        // Shizuku service has a single capture, and stopping late would kill the new one).
-        stopJob = scope.launch(Dispatchers.IO) {
-            s.stop()
-            runCatching { pipe?.close() }
-        }
+        // A new session must not start until this one's capture is fully released.
+        stopJob = scope.launch(Dispatchers.IO) { s.stop() }
         _state.value = SessionState()
         _streamingState.value = StreamingState(false)
         com.airplay.streamer.AirPlayWidget.update(this, SessionState())
-        if (mediaProjection != null && !ShizukuManager.projectionPreApproved(this)) {
+        if (mediaProjection != null && !StreamController.projectionPreApproved(this)) {
             // Keep the projection briefly so a quick reconnect needs no dialog, but not forever:
             // Android shows its screen-sharing indicator while a projection exists.
             updateNotification(SessionState())
@@ -534,7 +489,7 @@ class AudioCaptureService : Service() {
                 }
             }
         } else {
-            // Pre-approved (or Shizuku): re-acquiring is silent, so don't hold anything.
+            // Pre-approved: re-acquiring is silent, so don't hold anything.
             releaseProjection()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -677,18 +632,9 @@ class AudioCaptureService : Service() {
         val am = getSystemService(AUDIO_SERVICE) as AudioManager
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         // Android 17 sends the keys to the music stream, not our remote session, while the
-        // music app itself is playing (MediaSessionService, b/432003816). Rerouted audio is
-        // recorded at full volume, so the phone index is free to serve as the key sensor.
-        val baseline = if (reroutedCapture) {
-            if (savedMusicVolume < 0) {
-                savedMusicVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-                prefs.raw.edit().putInt(KEY_RESTORE_VOLUME, savedMusicVolume).apply()
-            }
-            (max / 2).also { runCatching { am.setStreamVolume(AudioManager.STREAM_MUSIC, it, 0) } }
-        } else {
-            if (savedMusicVolume < 0) return
-            VolumeKeyPolicy.parkedIndex(max)
-        }
+        // music app itself is playing (MediaSessionService, b/432003816).
+        if (savedMusicVolume < 0) return
+        val baseline = VolumeKeyPolicy.parkedIndex(max)
         var lastDirection = 0
         var lastAt = 0L
         val receiver = object : BroadcastReceiver() {
@@ -882,6 +828,10 @@ class AudioCaptureService : Service() {
     }
 
     private fun notifyAlert(text: String) {
+        if (!Alerts.notificationsEnabled(this)) {
+            Alerts.toast(this, text)
+            return
+        }
         val nm = getSystemService(NotificationManager::class.java)
         val open = PendingIntent.getActivity(this, 5, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "lite" build: no notification-listener service, so no now-playing metadata. Play Protect treats that
+     service as sensitive-data access and blocks the sideloaded APK without an "Install anyway" button. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service
+            android:name=".service.NotificationListener"
+            tools:node="remove" />
+    </application>
+</manifest>

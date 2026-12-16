@@ -120,7 +120,7 @@
                     android:textAppearance="?attr/textAppearanceTitleMedium"
                     android:textColor="?attr/colorPrimary"
                     android:textStyle="bold"
-                    tools:text="one-tap setup with shizuku" />
+                    tools:text="allow notification access" />
 
                 <TextView
                     android:id="@+id/setupText"

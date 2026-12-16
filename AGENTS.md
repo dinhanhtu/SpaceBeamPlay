@@ -11,7 +11,6 @@ Main areas (v2 engine, see `docs/RESEARCH_AND_ROADMAP.md` for design + verified 
 - `airplay2/AirPlay2Sink.kt`: AirPlay 2 realtime via transient HAP pairing + NTP (mirror pyatv).
 - `audio/AlacEncoder.kt` + `app/src/main/cpp/`: Apple's ALAC encoder via JNI (note the ARM endianness patch in `EndianPortable.c`).
 - `service/`: `AudioCaptureService` (FGS, capture source, OS integration), `StreamController` (entry point), `StreamMediaSession` (remote volume), tile.
-- `shizuku/`: optional privileged helper (one-tap permission grants, AudioPolicy reroute capture).
 - `router/`: MediaRoute2 provider (output switcher, and the routing session that lets volume keys reach our session).
 - `docs/`: protocol notes, research and roadmap.
 - `tools/collect_macos_airplay_logs.sh`: helper for collecting macOS AirPlay logs while capturing a reproduction.
@@ -36,7 +35,7 @@ Useful live logs:
 adb logcat | rg 'RaopClient|AudioCaptureService|LogServer|centuryplay'
 ```
 
-Debug builds (or Settings → debug log server) serve logs at `http://<device-ip>:8080` (`/text` for plain text); use `adb forward tcp:8080 tcp:8080`.
+Debug builds (or Settings → debug log server) serve logs at `http://<device-ip>:8080/?t=<token>` (`/text?t=<token>` for plain text); the token is shown by Settings → copy log server link. Requests without it get 403. Use `adb forward tcp:8080 tcp:8080`.
 
 AirPlay 2 test receiver (no prompts, supports transient + PIN 3939 pairing, ALAC): clone
 openairplay/airplay2-receiver, `pip install netifaces zeroconf==0.38.3 biplist pycryptodome hexdump srptools hkdf cryptography requests av`,
