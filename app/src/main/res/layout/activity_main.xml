@@ -172,6 +172,10 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
+            <com.airplay.streamer.ui.DotMatrixView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/speakersRecyclerView"
                 android:layout_width="match_parent"
