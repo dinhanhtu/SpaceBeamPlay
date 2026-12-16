@@ -101,6 +101,13 @@ bottom line: excellent quality, but not bit-perfect hi-res. cd quality (16-bit/4
 download `centuryplay-v2.1.2.apk` from the [latest release](https://github.com/g8row/centuryplay/releases/latest). it installs over v2.0 and v1.x.
 every push to master also builds a debug apk (actions → build → artifacts).
 
+#### sideloaded apk: notifications denied (android 13+)
+
+an apk installed outside the play store is under android's *restricted settings*: the notifications toggle says "app was denied access" / "restricted permission", and turning off play protect doesn't lift it. streaming works anyway; only the notification banners are lost, and alerts show as short on-screen messages instead. to get the banners back, either:
+
+- app info → ⋮ (top right) → **allow restricted settings**, then turn notifications on (the main screen has a "notification settings" button that opens app info), or
+- `adb shell pm grant com.airplay.streamer android.permission.POST_NOTIFICATIONS`
+
 ## usage
 
 1. open centuryplay and tap a speaker. that's it — tap more speakers to add them, tap again to remove.

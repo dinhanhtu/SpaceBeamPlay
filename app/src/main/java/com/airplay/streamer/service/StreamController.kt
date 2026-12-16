@@ -34,10 +34,8 @@ object StreamController {
 
     fun runtimePermissions(): Array<String> = buildList {
         add(Manifest.permission.RECORD_AUDIO)
-        if (Build.VERSION.SDK_INT >= 33) {
-            add(Manifest.permission.POST_NOTIFICATIONS)
-            add(Manifest.permission.NEARBY_WIFI_DEVICES)
-        }
+        // POST_NOTIFICATIONS is deliberately absent: it is optional (see Alerts) and must not block streaming.
+        if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.NEARBY_WIFI_DEVICES)
         // Same "Nearby devices" group on Android 17; without it mDNS discovery fails. Literal: compileSdk predates the constant.
         if (Build.VERSION.SDK_INT >= 37) add("android.permission.ACCESS_LOCAL_NETWORK")
     }.toTypedArray()

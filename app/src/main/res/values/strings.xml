@@ -54,6 +54,10 @@
     <string name="route_this_phone_desc">stop airplay streaming</string>
     <string name="consent_notification_title">stream to %s</string>
     <string name="consent_notification_text">tap to allow audio capture (once)</string>
+    <string name="consent_open_app">open centuryplay and tap %s to allow audio capture (notifications are off)</string>
+    <string name="setup_notifications_title">notifications are off</string>
+    <string name="setup_notifications_text">streaming works without them, but alerts show only as short messages. if the switch is greyed out: app info → ⋮ → allow restricted settings (sideloaded apps), then turn notifications on.</string>
+    <string name="setup_notifications_button">notification settings</string>
     <string name="fairplay_required_title">not supported</string>
     <string name="fairplay_required_message">%1$s only accepts FairPlay-encrypted audio, which third-party apps can\'t produce.</string>
 

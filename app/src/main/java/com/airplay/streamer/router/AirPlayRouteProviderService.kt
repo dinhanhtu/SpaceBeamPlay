@@ -21,6 +21,7 @@ import com.airplay.streamer.engine.Transport
 import com.airplay.streamer.service.AudioCaptureService
 import com.airplay.streamer.service.MediaInfoTracker
 import com.airplay.streamer.service.StreamController
+import com.airplay.streamer.util.Alerts
 import com.airplay.streamer.util.LogServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -288,6 +289,10 @@ class AirPlayRouteProviderService : MediaRoute2ProviderService() {
 
     /** No silent path: ask via a notification (a service may not start activities). */
     private fun askForConsent(device: AirPlayDevice) {
+        if (!Alerts.notificationsEnabled(this)) {
+            Alerts.toast(this, getString(R.string.consent_open_app, device.displayName))
+            return
+        }
         val intent = Intent(this, MediaProjectionConsentActivity::class.java)
             .putExtra(MediaProjectionConsentActivity.EXTRA_DEVICE, device)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -43,6 +43,7 @@ import com.airplay.streamer.engine.SessionState
 import com.airplay.streamer.engine.SpeakerStatus
 import com.airplay.streamer.engine.StreamSession
 import com.airplay.streamer.engine.TrackMetadata
+import com.airplay.streamer.util.Alerts
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.Prefs
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -827,6 +828,10 @@ class AudioCaptureService : Service() {
     }
 
     private fun notifyAlert(text: String) {
+        if (!Alerts.notificationsEnabled(this)) {
+            Alerts.toast(this, text)
+            return
+        }
         val nm = getSystemService(NotificationManager::class.java)
         val open = PendingIntent.getActivity(this, 5, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(

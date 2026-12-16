@@ -78,11 +78,16 @@ class MediaProjectionConsentActivity : AppCompatActivity() {
     }
 
     private fun checkPermissions() {
-        val needed = buildList {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            proceed()
+            return
+        }
+        // Notifications ride along only while we are asking anyway; a denial must not matter.
+        val ask = buildList {
             add(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-        }.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
-        if (needed.isEmpty()) proceed() else permissionLauncher.launch(needed.toTypedArray())
+        }
+        permissionLauncher.launch(ask.toTypedArray())
     }
 
     private fun proceed() {

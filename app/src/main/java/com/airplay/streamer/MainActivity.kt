@@ -2,6 +2,7 @@ package com.airplay.streamer
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
@@ -34,6 +35,7 @@ import com.airplay.streamer.service.StreamController
 import com.airplay.streamer.ui.MainViewModel
 import com.airplay.streamer.ui.SpeakerAdapter
 import com.airplay.streamer.ui.SpeakerRow
+import com.airplay.streamer.util.Alerts
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.Prefs
 import com.google.android.material.color.DynamicColors
@@ -438,7 +440,7 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ setup card
 
-    private enum class Setup { LOCAL_NETWORK, PERMISSIONS, NOTIFICATION_ACCESS }
+    private enum class Setup { LOCAL_NETWORK, PERMISSIONS, NOTIFICATION_ACCESS, NOTIFICATIONS }
 
     private fun pendingSetup(): Setup? {
         // The lite build has no listener to grant, so there is nothing to ask for.
@@ -447,6 +449,7 @@ class MainActivity : AppCompatActivity() {
             Prefs.needsLocalNetworkPermission(this) -> Setup.LOCAL_NETWORK
             !StreamController.hasRuntimePermissions(this) -> Setup.PERMISSIONS
             !hasListener && prefs.showNowPlaying -> Setup.NOTIFICATION_ACCESS
+            !Alerts.notificationsEnabled(this) -> Setup.NOTIFICATIONS
             else -> null
         }
     }
@@ -457,6 +460,7 @@ class MainActivity : AppCompatActivity() {
             Setup.LOCAL_NETWORK -> Triple(R.string.setup_network_title, R.string.setup_network_text, R.string.setup_network_button)
             Setup.PERMISSIONS -> Triple(R.string.setup_permissions_title, R.string.setup_permissions_text, R.string.setup_permissions_button)
             Setup.NOTIFICATION_ACCESS -> Triple(R.string.setup_listener_title, R.string.setup_listener_text, R.string.setup_listener_button)
+            Setup.NOTIFICATIONS -> Triple(R.string.setup_notifications_title, R.string.setup_notifications_text, R.string.setup_notifications_button)
             null -> {
                 binding.setupCard.visibility = View.GONE
                 return
@@ -483,6 +487,15 @@ class MainActivity : AppCompatActivity() {
                 Setup.NOTIFICATION_ACCESS -> {
                     MediaInfoTracker.enableListener(this)
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
+                Setup.NOTIFICATIONS -> {
+                    if (Build.VERSION.SDK_INT >= 33 && !prefs.raw.getBoolean("asked_notifications", false)) {
+                        prefs.raw.edit().putBoolean("asked_notifications", true).apply()
+                        permissionLauncher.launch(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS))
+                    } else {
+                        // Sideloaded APKs hit "restricted settings": "Allow restricted settings" lives only on App info.
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+                    }
                 }
             }
         }
