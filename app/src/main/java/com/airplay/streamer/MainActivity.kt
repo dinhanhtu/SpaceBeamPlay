@@ -146,11 +146,18 @@ class MainActivity : AppCompatActivity() {
             SpeakerStatus.NEEDS_PASSWORD -> askPassword(device)
             SpeakerStatus.NEEDS_PIN -> askPin(device)
             SpeakerStatus.FAILED, SpeakerStatus.NEEDS_ACCEPT -> {
+                viewModel.markConnecting(device.identity)
                 StreamController.disconnect(this, device.identity)
                 StreamController.connect(this, device)
             }
-            null -> StreamController.connect(this, device)
-            else -> StreamController.disconnect(this, device.identity)
+            null -> {
+                viewModel.markConnecting(device.identity)
+                StreamController.connect(this, device)
+            }
+            else -> {
+                viewModel.markDisconnecting(device.identity)
+                StreamController.disconnect(this, device.identity)
+            }
         }
     }
 
@@ -302,7 +309,10 @@ class MainActivity : AppCompatActivity() {
             viewModel.refreshDiscovery()
             binding.refreshButton.animate().rotationBy(360f).setDuration(500).start()
         }
-        binding.stopButton.setOnClickListener { StreamController.stopAll(this) }
+        binding.stopButton.setOnClickListener {
+            viewModel.markStopping()
+            StreamController.stopAll(this)
+        }
         binding.timerButton.setOnClickListener { showSleepTimer() }
         binding.playPauseButton.setOnClickListener { viewModel.togglePlayback() }
         binding.nextButton.setOnClickListener { viewModel.next() }
