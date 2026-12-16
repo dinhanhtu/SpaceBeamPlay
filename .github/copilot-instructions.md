@@ -47,7 +47,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb logcat -d -t 2000 | grep -E "AirPlay|RAOP|AudioCapture|RaopClient"
 
 # Web logs (while app is running)
-curl http://<phone-ip>:8080/
+curl "http://<phone-ip>:8080/?t=<token>"
 ```
 
 **Requirements:** JDK 17+, Android SDK 34+, `minSdk = 29` (Android 10)

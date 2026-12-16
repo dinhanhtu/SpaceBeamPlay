@@ -34,11 +34,25 @@ android {
         }
     }
 
+    // Release key lives outside the repo; release.sh exports these. Without them the release build is unsigned.
+    val keystorePath: String? = System.getenv("CENTURYPLAY_KEYSTORE")
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("CENTURYPLAY_STORE_PASS")
+                keyAlias = System.getenv("CENTURYPLAY_KEY_ALIAS")
+                keyPassword = System.getenv("CENTURYPLAY_STORE_PASS")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isDebuggable = true
         }
         release {
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

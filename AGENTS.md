@@ -36,7 +36,7 @@ Useful live logs:
 adb logcat | rg 'RaopClient|AudioCaptureService|LogServer|centuryplay'
 ```
 
-Debug builds (or Settings → debug log server) serve logs at `http://<device-ip>:8080` (`/text` for plain text); use `adb forward tcp:8080 tcp:8080`.
+Debug builds (or Settings → debug log server) serve logs at `http://<device-ip>:8080/?t=<token>` (`/text?t=<token>` for plain text); the token is shown by Settings → copy log server link. Requests without it get 403. Use `adb forward tcp:8080 tcp:8080`.
 
 AirPlay 2 test receiver (no prompts, supports transient + PIN 3939 pairing, ALAC): clone
 openairplay/airplay2-receiver, `pip install netifaces zeroconf==0.38.3 biplist pycryptodome hexdump srptools hkdf cryptography requests av`,

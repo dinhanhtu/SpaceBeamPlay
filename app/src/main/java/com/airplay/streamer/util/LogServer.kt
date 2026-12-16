@@ -4,6 +4,7 @@ import android.util.Log
 import java.io.PrintWriter
 import java.net.ServerSocket
 import java.net.Socket
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -11,7 +12,8 @@ import kotlin.concurrent.thread
 
 /**
  * Simple HTTP server that serves logs for debugging.
- * Access at http://<phone-ip>:8080
+ * Access at http://<phone-ip>:8080/?t=<token>; requests without the token (Prefs.logToken,
+ * shown by Settings → copy log server link) get 403, since the logs name speakers and LAN hosts.
  */
 object LogServer {
     private const val TAG = "LogServer"
@@ -21,11 +23,13 @@ object LogServer {
     private val logs = ConcurrentLinkedQueue<String>()
     private var serverSocket: ServerSocket? = null
     private var running = false
+    private var token = ""
     private val dateFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
     
-    fun start() {
+    fun start(token: String) {
         if (running) return
         running = true
+        this.token = token
         
         thread(name = "LogServer") {
             try {
@@ -75,11 +79,21 @@ object LogServer {
     
     private fun handleClient(client: Socket) {
         try {
+            // One stalled client must not block the single accept loop.
+            client.soTimeout = 5000
             val writer = PrintWriter(client.getOutputStream(), true)
             
             // GET /text returns plain text (newest last) for scripts; anything else the HTML view.
             val requestLine = client.getInputStream().bufferedReader().readLine() ?: ""
-            val plain = requestLine.contains(" /text")
+            val target = requestLine.split(" ").getOrNull(1) ?: ""
+            val given = target.substringAfter("?", "").split("&").firstOrNull { it.startsWith("t=") }?.removePrefix("t=") ?: ""
+            if (!MessageDigest.isEqual(given.toByteArray(), token.toByteArray())) {
+                writer.print("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                writer.flush()
+                client.close()
+                return
+            }
+            val plain = target.substringBefore("?") == "/text"
             val html = if (plain) snapshot().joinToString("\n") else buildHtml()
             writer.print("HTTP/1.1 200 OK\r\n")
             writer.print("Content-Type: ${if (plain) "text/plain" else "text/html"}; charset=utf-8\r\n")

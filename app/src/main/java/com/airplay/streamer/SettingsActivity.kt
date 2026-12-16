@@ -180,9 +180,14 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton(R.string.cancel, null)
                 .show()
         }
-        switch("debug log server", "serve logs at http://<phone-ip>:8080 on your wi-fi. leave off unless debugging.", prefs.debugLogServer) {
+        switch("debug log server", "serve logs on port 8080, protected by a secret link. leave off unless debugging.", prefs.debugLogServer) {
             prefs.debugLogServer = it
-            if (it) LogServer.start() else LogServer.stop()
+            if (it) LogServer.start(prefs.logToken) else LogServer.stop()
+        }
+        action("copy log server link", { "http://<phone-ip>:8080/?t=… (or localhost after adb forward)" }) {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("centuryplay", "http://<phone-ip>:8080/?t=${prefs.logToken}"))
+            Toast.makeText(this, "copied; replace <phone-ip>", Toast.LENGTH_SHORT).show()
         }
         action("name on speakers", { prefs.senderName }) { editSenderName() }
         action("share debug log", { "attach this to a github issue if something doesn't work" }) {

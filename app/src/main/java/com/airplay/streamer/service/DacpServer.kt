@@ -9,7 +9,8 @@ import java.io.InputStreamReader
 import java.net.ServerSocket
 import java.net.Socket
 import kotlin.concurrent.thread
-import kotlin.random.Random
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 /**
  * DACP ("Digital Audio Control Protocol") endpoint so receivers can control us: AV receivers'
@@ -21,9 +22,10 @@ import kotlin.random.Random
  */
 object DacpServer {
     /** 64-bit hex id shared by all sessions of this process. */
-    val dacpId: String = "%016X".format(Random.nextLong())
+    private val random = SecureRandom()
+    val dacpId: String = "%016X".format(random.nextLong())
     /** 32-bit decimal token receivers must echo (some can't handle larger values). */
-    val activeRemote: String = Random.nextLong(1, 0xFFFFFFFFL).toString()
+    val activeRemote: String = maxOf(1L, random.nextInt().toLong() and 0xFFFFFFFFL).toString()
 
     interface Handler {
         fun onCommand(command: String, query: String?)
@@ -58,7 +60,7 @@ object DacpServer {
         }
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {
-                LogServer.log("DACP: advertised ${serviceInfo.serviceName} on port ${s.localPort} (Active-Remote $activeRemote)")
+                LogServer.log("DACP: advertised ${serviceInfo.serviceName} on port ${s.localPort}")
             }
             override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
                 LogServer.log("DACP: mDNS registration failed ($errorCode)")
@@ -95,14 +97,15 @@ object DacpServer {
                 }
             }
             val path = requestLine.split(" ").getOrNull(1) ?: ""
-            val ok = remote == activeRemote && path.startsWith("/ctrl-int/1/")
+            val ok = remote != null && MessageDigest.isEqual(remote.toByteArray(), activeRemote.toByteArray()) &&
+                path.startsWith("/ctrl-int/1/")
             if (ok) {
                 val cmd = path.removePrefix("/ctrl-int/1/").substringBefore("?")
                 val query = path.substringAfter("?", "").ifEmpty { null }
                 LogServer.log("DACP: $cmd${query?.let { "?$it" } ?: ""}")
                 runCatching { handler?.onCommand(cmd, query) }
             } else {
-                LogServer.log("DACP: rejected $path (Active-Remote=$remote)")
+                LogServer.log("DACP: rejected $path")
             }
             val status = if (ok) "204 No Content" else "403 Forbidden"
             s.getOutputStream().write("HTTP/1.1 $status\r\nDAAP-Server: centuryplay\r\nContent-Length: 0\r\n\r\n".toByteArray())
