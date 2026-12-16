@@ -32,6 +32,18 @@ class DotFieldTest {
         assertEquals(0f, DotField.blendAt(60f), 0.001f)
     }
 
+    @Test fun normalizeKeepsKnownModesAndFallsBackToCycle() {
+        assertEquals(DotField.OFF, DotField.normalize(DotField.OFF))
+        assertEquals(DotField.CYCLE, DotField.normalize(DotField.CYCLE))
+        assertEquals(5, DotField.normalize(5))
+        assertEquals(DotField.CYCLE, DotField.normalize(6))
+        assertEquals(DotField.CYCLE, DotField.normalize(-7))
+    }
+
+    @Test fun everyStyleHasAName() {
+        assertEquals(DotField.STYLES, DotField.NAMES.size)
+    }
+
     @Test fun stylesAdvanceOnePerPeriodAndWrap() {
         assertEquals(4, DotField.styleAt(4, 0f))
         assertEquals(5, DotField.styleAt(4, 30f))
