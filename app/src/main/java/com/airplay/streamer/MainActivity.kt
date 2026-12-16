@@ -89,6 +89,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         viewModel.refreshTracker()
         viewModel.onForeground()
+        binding.dotMatrix.mode = prefs.dotStyle
         checkForManualDevice()
         updateSetupCard()
         window.apply {

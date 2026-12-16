@@ -19,6 +19,15 @@ object DotField {
     const val PERIOD_SEC = 30f
     const val FADE_SEC = 3f
 
+    /** Backdrop mode besides a fixed style index (0 until [STYLES]). */
+    const val OFF = -1
+    const val CYCLE = -2
+
+    val NAMES = arrayOf("aurora", "ripple", "rain", "plasma", "stars", "radar")
+
+    /** A stored value from an older or newer build may not name a style we have. */
+    fun normalize(mode: Int): Int = if (mode == OFF || mode in 0 until STYLES) mode else CYCLE
+
     /** Style playing at [elapsed]; the one fading out is the previous index. */
     fun styleAt(first: Int, elapsed: Float): Int = (first + floor(elapsed / PERIOD_SEC).toInt()) % STYLES
 

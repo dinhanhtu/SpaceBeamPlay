@@ -173,6 +173,7 @@
             android:layout_height="match_parent">
 
             <com.airplay.streamer.ui.DotMatrixView
+                android:id="@+id/dotMatrix"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 

@@ -22,6 +22,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.airplay.streamer.service.MediaInfoTracker
 import com.airplay.streamer.service.StreamController
 import com.airplay.streamer.util.LogServer
+import com.airplay.streamer.ui.DotField
 import com.airplay.streamer.util.Prefs
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.DynamicColors
@@ -85,6 +86,17 @@ class SettingsActivity : AppCompatActivity() {
         switch("reconnect on launch", "when the app opens, reconnect to the speakers you used last.", prefs.autoConnect) { prefs.autoConnect = it }
         switch("keep screen on while streaming", "only while the app is open.", prefs.keepScreenOn) { prefs.keepScreenOn = it }
         switch("now playing card", "show the current track and playback controls in the app.", prefs.showNowPlaying) { prefs.showNowPlaying = it }
+        action("dotmatrix backdrop", { dotStyleLabel(prefs.dotStyle) }) {
+            val modes = listOf(DotField.CYCLE) + DotField.NAMES.indices + DotField.OFF
+            MaterialAlertDialogBuilder(this)
+                .setTitle("dotmatrix backdrop")
+                .setSingleChoiceItems(modes.map(::dotStyleLabel).toTypedArray(), modes.indexOf(prefs.dotStyle)) { d, i ->
+                    prefs.dotStyle = modes[i]
+                    d.dismiss()
+                    recreate()
+                }
+                .show()
+        }
 
         section("system integration")
         switch("speakers in the system output switcher", "your airplay speakers appear in the media controls' output picker of any app, like bluetooth devices. hidden while headphones are connected.", prefs.systemSwitcher) { prefs.systemSwitcher = it }
@@ -213,6 +225,12 @@ class SettingsActivity : AppCompatActivity() {
             android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_speaker),
             mainExecutor,
         ) {}
+    }
+
+    private fun dotStyleLabel(mode: Int) = when (mode) {
+        DotField.OFF -> "off"
+        DotField.CYCLE -> "cycle through all"
+        else -> DotField.NAMES[mode]
     }
 
     private fun editSenderName() {

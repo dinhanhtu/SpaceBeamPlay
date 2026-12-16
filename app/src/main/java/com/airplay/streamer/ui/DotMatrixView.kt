@@ -29,6 +29,14 @@ class DotMatrixView @JvmOverloads constructor(
     private val accent: Int
     private val second: Int
 
+    /** A fixed style index, [DotField.CYCLE] to rotate through all, or [DotField.OFF] to hide the view. */
+    var mode = DotField.CYCLE
+        set(value) {
+            field = value
+            visibility = if (value == DotField.OFF) GONE else VISIBLE
+            invalidate()
+        }
+
     private val first = Random.nextInt(DotField.STYLES)
     private val now = FloatArray(2)
     private val before = FloatArray(2)
@@ -88,9 +96,10 @@ class DotMatrixView @JvmOverloads constructor(
         val resx = cols * DotField.PITCH
         val resy = rows * DotField.PITCH
         val t = if (startMs == 0L) 0f else (System.currentTimeMillis() - startMs) / 1000f
-        val style = DotField.styleAt(first, t)
+        val fixed = mode >= 0
+        val style = if (fixed) mode else DotField.styleAt(first, t)
         val prev = (style + DotField.STYLES - 1) % DotField.STYLES
-        val blend = DotField.blendAt(t)
+        val blend = if (fixed) 1f else DotField.blendAt(t)
         // Centre the grid so the leftover pixels split evenly between both edges.
         val ox = (width - cols * pitchPx) / 2f
         val oy = (height - rows * pitchPx) / 2f
