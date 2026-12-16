@@ -60,6 +60,12 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // Same as release minus the notification listener (src/lite manifest); see its comment.
+        create("lite") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     compileOptions {

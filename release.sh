@@ -12,7 +12,7 @@ export ANDROID_HOME=$SDK
 export CENTURYPLAY_KEYSTORE=${CENTURYPLAY_KEYSTORE:-$HOME/.android/centuryplay-release.jks}
 export CENTURYPLAY_STORE_PASS=${CENTURYPLAY_STORE_PASS:-$(cat "$HOME/.android/centuryplay-release.pass")}
 export CENTURYPLAY_KEY_ALIAS=centuryplay
-./gradlew --no-daemon -Pandroid.aapt2FromMavenOverride="$SDK/build-tools/34.0.0/aapt2" testDebugUnitTest assembleRelease
+./gradlew --no-daemon -Pandroid.aapt2FromMavenOverride="$SDK/build-tools/34.0.0/aapt2" testDebugUnitTest assembleRelease assembleLite
 APK=app/build/outputs/apk/release/app-release.apk
 "$SDK/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK" | grep -E "Verifies|Verified using|certificate DN"
-echo "$APK"
+echo "$APK"; echo app/build/outputs/apk/lite/app-lite.apk
