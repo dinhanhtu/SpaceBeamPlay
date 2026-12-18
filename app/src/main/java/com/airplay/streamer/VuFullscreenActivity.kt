@@ -14,6 +14,16 @@ import com.airplay.streamer.util.Prefs
 /** The level meter on the whole screen, opened by tapping it on the main screen. Tap or Back closes. */
 class VuFullscreenActivity : AppCompatActivity() {
 
+    override fun onStart() {
+        super.onStart()
+        AudioCaptureService.suspendFloatingMeter(true)
+    }
+
+    override fun onStop() {
+        AudioCaptureService.suspendFloatingMeter(false)
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = Prefs(this)

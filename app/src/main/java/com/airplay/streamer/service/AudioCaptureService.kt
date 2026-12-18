@@ -126,6 +126,14 @@ class AudioCaptureService : Service() {
 
         /** Re-reads the floating-meter settings while a session is running. */
         fun refreshFloatingMeter() { instance?.mainHandler?.post { instance?.syncFloatingMeter() } }
+
+        @Volatile private var floatingSuspended = false
+
+        /** Hides the floating meter while the full-screen one is open, and brings it back after. */
+        fun suspendFloatingMeter(suspended: Boolean) {
+            floatingSuspended = suspended
+            refreshFloatingMeter()
+        }
     }
 
     private val errorHandler = CoroutineExceptionHandler { _, e -> LogServer.log("E/Service: ${e.stackTraceToString()}") }
@@ -515,7 +523,7 @@ class AudioCaptureService : Service() {
     /** Shows or hides the floating meter to match the setting; main thread only. */
     private fun syncFloatingMeter() {
         hideFloatingMeter()
-        if (session == null || !prefs.floatMeter) return
+        if (session == null || !prefs.floatMeter || floatingSuspended) return
         floatingMeter = FloatingMeter(this, prefs).also { it.show() }
     }
 

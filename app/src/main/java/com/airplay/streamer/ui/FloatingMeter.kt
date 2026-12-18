@@ -49,7 +49,8 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
         meter.look = prefs.vuLook
         meter.theme = prefs.vuTheme
         meter.source = { AudioCaptureService.takeLevels() }
-        root.addView(meter, FrameLayout.LayoutParams(-1, -1))
+        // The X lives in a strip above the meter, clear of the dB numbers.
+        root.addView(meter, FrameLayout.LayoutParams(-1, -1).apply { topMargin = (STRIP_DP * dp).toInt() })
         root.addView(Grip(), FrameLayout.LayoutParams((GRIP_DP * dp).toInt(), (GRIP_DP * dp).toInt(), Gravity.BOTTOM or Gravity.END))
         val close = FloatingCloseButton(ctx, ctx.getString(R.string.float_meter_close))
         // Closing turns the setting off, so the meter does not come back with the next session.
@@ -57,7 +58,7 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
             prefs.floatMeter = false
             AudioCaptureService.refreshFloatingMeter()
         }
-        root.addView(close, FrameLayout.LayoutParams((CLOSE_DP * dp).toInt(), (CLOSE_DP * dp).toInt(), Gravity.TOP or Gravity.END))
+        root.addView(close, FrameLayout.LayoutParams((STRIP_DP * dp).toInt(), (STRIP_DP * dp).toInt(), Gravity.TOP or Gravity.END))
         lp.x = prefs.floatX.takeIf { it >= 0 } ?: (DEFAULT_MARGIN_DP * dp).toInt()
         lp.y = prefs.floatY.takeIf { it >= 0 } ?: (DEFAULT_TOP_DP * dp).toInt()
         applyZoom()
@@ -78,7 +79,7 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
     private fun applyZoom() {
         meter.zoom = zoom
         lp.width = width()
-        lp.height = (meter.naturalHeight() * zoom).roundToInt()
+        lp.height = (meter.naturalHeight() * zoom).roundToInt() + (STRIP_DP * dp).toInt()
         keepOnScreen()
     }
 
@@ -190,7 +191,7 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
         const val NATURAL_W_DP = 260f
         const val MIN_ZOOM = 0.5f
         const val GRIP_DP = 28f
-        const val CLOSE_DP = 28f
+        const val STRIP_DP = 28f
         const val GRIP_COLOR = 0x99FFFFFF.toInt()
         const val DEFAULT_MARGIN_DP = 16f
         const val DEFAULT_TOP_DP = 120f
