@@ -127,6 +127,8 @@ class AudioCaptureService : Service() {
         /** Re-reads the floating-meter settings while a session is running. */
         fun refreshFloatingMeter() { instance?.mainHandler?.post { instance?.syncFloatingMeter() } }
 
+        fun refreshFloatingOpacity() { instance?.mainHandler?.post { instance?.floatingMeter?.applyOpacity() } }
+
         @Volatile private var floatingSuspended = false
 
         /** Hides the floating meter while the full-screen one is open, and brings it back after. */

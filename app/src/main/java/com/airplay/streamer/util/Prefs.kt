@@ -104,6 +104,10 @@ class Prefs(context: Context) {
         get() = raw.getFloat("float_zoom", 1f)
         set(v) = raw.edit().putFloat("float_zoom", v).apply()
 
+    var floatOpacity: Float
+        get() = raw.getFloat("float_opacity", 0.75f)
+        set(v) = raw.edit().putFloat("float_opacity", v).apply()
+
     var keepScreenOn: Boolean
         get() = raw.getBoolean("keep_screen_on", false)
         set(v) = raw.edit().putBoolean("keep_screen_on", v).apply()

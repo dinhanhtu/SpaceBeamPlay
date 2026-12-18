@@ -141,6 +141,9 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        slider("floating meter opacity", "lower = more see-through, so the app underneath shows. 100% = solid.", 20f, 100f, 5f, prefs.floatOpacity * 100f,
+            { "${it.toInt()}%" }) { prefs.floatOpacity = it / 100f; AudioCaptureService.refreshFloatingOpacity() }
+
         section("system integration")
         switch("speakers in the system output switcher", "your airplay speakers appear in the media controls' output picker of any app, like bluetooth devices. hidden while headphones are connected.", prefs.systemSwitcher) { prefs.systemSwitcher = it }
         action("skip the capture prompt", {

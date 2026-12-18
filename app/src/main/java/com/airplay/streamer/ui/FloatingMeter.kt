@@ -61,10 +61,17 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
         root.addView(close, FrameLayout.LayoutParams((STRIP_DP * dp).toInt(), (STRIP_DP * dp).toInt(), Gravity.TOP or Gravity.END))
         lp.x = prefs.floatX.takeIf { it >= 0 } ?: (DEFAULT_MARGIN_DP * dp).toInt()
         lp.y = prefs.floatY.takeIf { it >= 0 } ?: (DEFAULT_TOP_DP * dp).toInt()
+        lp.alpha = prefs.floatOpacity
         applyZoom()
         wm.addView(root, lp)
         shown = true
         attachTouch()
+    }
+
+    /** Re-reads the opacity setting so the slider works on the live window. */
+    fun applyOpacity() {
+        lp.alpha = prefs.floatOpacity
+        if (shown) wm.updateViewLayout(root, lp)
     }
 
     fun hide() {
