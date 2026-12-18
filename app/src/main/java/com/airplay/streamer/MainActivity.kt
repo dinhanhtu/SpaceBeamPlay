@@ -92,6 +92,7 @@ class MainActivity : AppCompatActivity() {
         binding.dotMatrix.mode = prefs.dotStyle
         binding.vuMeter.look = prefs.vuLook
         binding.vuMeter.source = { AudioCaptureService.takeLevels() }
+        binding.vuMeter.setOnClickListener { startActivity(Intent(this, VuFullscreenActivity::class.java)) }
         checkForManualDevice()
         updateSetupCard()
         window.apply {

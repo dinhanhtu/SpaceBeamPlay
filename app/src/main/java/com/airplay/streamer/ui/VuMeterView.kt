@@ -28,6 +28,15 @@ class VuMeterView @JvmOverloads constructor(
     /** Called on the UI thread for each frame; null reads as silence. */
     var source: (() -> VuReading?)? = null
 
+    /** Fill the available space instead of the look's own height. */
+    var expanded = false
+        set(value) {
+            field = value
+            painter.expanded = value
+            requestLayout()
+            invalidate()
+        }
+
     var look = VuLook.BARS
         set(value) {
             field = value
@@ -37,7 +46,6 @@ class VuMeterView @JvmOverloads constructor(
         }
 
     init {
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         val onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant)
         val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11f, resources.displayMetrics)
         painter = VuPainter(resources.displayMetrics.density, textPx, ColorUtils.setAlphaComponent(onSurface, DIM_ALPHA), onSurface)
@@ -60,10 +68,10 @@ class VuMeterView @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-        val wanted = painter.heightFor(look)
         setMeasuredDimension(
             getDefaultSize(suggestedMinimumWidth, widthSpec),
-            resolveSize(wanted, heightSpec),
+            if (expanded) getDefaultSize(suggestedMinimumHeight, heightSpec)
+            else resolveSize(painter.heightFor(look), heightSpec),
         )
     }
 

@@ -15,6 +15,9 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
     private val arc = RectF()
     private val names = arrayOf("L", "R")
 
+    /** Full-screen mode: the same drawing, scaled up, with the tall columns spread over the width. */
+    var expanded = false
+
     /** The height the look wants when the layout leaves it free. */
     fun heightFor(look: VuLook): Int = (dp * when (look) {
         VuLook.BARS -> 40f
@@ -24,9 +27,19 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
     }).toInt()
 
     fun draw(canvas: Canvas, look: VuLook, w: Float, h: Float, ch: Array<Vu.Channel>) {
+        if (!expanded) return render(canvas, look, w, h, ch)
+        // Scaling the canvas keeps every proportion and label size tied to the dp design.
+        val s = (w / (REFERENCE_DP * dp)).coerceIn(1f, MAX_SCALE)
+        canvas.save()
+        canvas.scale(s, s)
+        render(canvas, look, w / s, h / s, ch)
+        canvas.restore()
+    }
+
+    private fun render(canvas: Canvas, look: VuLook, w: Float, h: Float, ch: Array<Vu.Channel>) {
         when (look) {
             VuLook.BARS -> bars(canvas, w, h, ch)
-            VuLook.TALL -> tall(canvas, h, ch)
+            VuLook.TALL -> tall(canvas, w, h, ch)
             VuLook.NEEDLE -> needles(canvas, w, h, ch)
             VuLook.OFF -> Unit
         }
@@ -47,12 +60,13 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
         }
     }
 
-    private fun tall(canvas: Canvas, h: Float, ch: Array<Vu.Channel>) {
-        val colW = 26 * dp
+    private fun tall(canvas: Canvas, w: Float, h: Float, ch: Array<Vu.Channel>) {
+        val gap = 14 * dp
+        val colW = if (expanded) (w - 3 * gap) / 2 else 26 * dp
         val textH = label.textSize + 4 * dp
         label.textAlign = Paint.Align.CENTER
         for (i in 0..1) {
-            val left = i * (colW + 14 * dp)
+            val left = (if (expanded) gap else 0f) + i * (colW + gap)
             canvas.drawText(readout(ch[i].peak), left + colW / 2, label.textSize, label)
             segments(canvas, left, textH, left + colW, h - textH, true, ch[i])
             canvas.drawText(names[i], left + colW / 2, h - 2 * dp, label)
@@ -122,6 +136,8 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
 
     private companion object {
         const val SWING = 45.0
+        const val REFERENCE_DP = 360f
+        const val MAX_SCALE = 3f
         const val GREEN = 0xFF43A047.toInt()
         const val AMBER = 0xFFFFB300.toInt()
         const val RED = 0xFFE53935.toInt()
