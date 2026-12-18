@@ -23,7 +23,7 @@
     { "id": "ui", "type": "component", "name": "UI", "tech": "ui/, MainActivity, SettingsActivity", "parent": "app", "desc": "Speaker list, volume slider, level meter views, floating meter.", "evidence": "ui/MainViewModel.kt" },
     { "id": "capture", "type": "component", "name": "Capture service", "tech": "service/AudioCaptureService", "parent": "app", "desc": "Foreground service holding the MediaProjection and feeding PCM to the engine.", "evidence": "service/AudioCaptureService.kt:81" },
     { "id": "control", "type": "component", "name": "Control surfaces", "tech": "StreamController, ExternalControl, tile, shortcut, DacpServer", "parent": "app", "desc": "Entry points that start or stop streaming and relay remote volume.", "evidence": "service/StreamController.kt, service/ExternalControl.kt, service/DacpServer.kt" },
-    { "id": "router", "type": "component", "name": "Media route provider", "tech": "router/AirPlayRouteProviderService", "parent": "app", "desc": "Exposes speakers as system output routes through MediaRouter2.", "evidence": "router/AirPlayRouteProviderService.kt:52" },
+    { "id": "router", "type": "component", "name": "Media route provider", "tech": "router/", "parent": "app", "desc": "AirPlayRouteProviderService exposes speakers as system output routes through MediaRouter2.", "evidence": "router/AirPlayRouteProviderService.kt:52" },
     { "id": "engine", "type": "component", "name": "Stream engine", "tech": "engine/", "parent": "app", "desc": "Per-speaker sessions, capture timeline, level meter, sink selection.", "evidence": "engine/StreamEngine.kt:16, engine/StreamSession.kt:51" },
     { "id": "raop", "type": "component", "name": "RAOP sink", "tech": "raop/", "parent": "app", "desc": "AirPlay 1: RTSP session, RTP audio, ALAC or PCM.", "evidence": "raop/RaopSink.kt:43" },
     { "id": "ap2", "type": "component", "name": "AirPlay 2 sink", "tech": "airplay2/", "parent": "app", "desc": "HomeKit pairing, encrypted RTSP, PTP/NTP timing, event channel.", "evidence": "airplay2/AirPlay2Sink.kt:33" },
@@ -62,7 +62,7 @@
     { "from": "capture", "to": "android", "desc": "Plays back capture via MediaProjection", "protocol": "AudioPlaybackCapture" },
 
     { "from": "fSession", "to": "fFactory", "desc": "Creates a sink per speaker", "protocol": "call" },
-    { "from": "fFactory", "to": "fSink", "desc": "Returns the implementation as", "protocol": "interface" },
+    { "from": "fFactory", "to": "fSink", "desc": "Returns sinks typed as", "protocol": "interface" },
     { "from": "ap2", "to": "fPtp", "desc": "Needs timing", "protocol": "call" },
     { "from": "ap2", "to": "fPair", "desc": "Pairs with receiver", "protocol": "call" },
     { "from": "raop", "to": "fAlac", "desc": "Encodes", "protocol": "call" }
