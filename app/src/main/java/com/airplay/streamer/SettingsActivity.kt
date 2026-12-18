@@ -129,7 +129,7 @@ class SettingsActivity : AppCompatActivity() {
                 .show()
         }
 
-        switch("floating meter", "the level meter in a window over other apps while streaming. drag it to move, drag its corner or pinch to resize.", prefs.floatMeter) { on ->
+        switch("floating meter", "the level meter in a window over other apps while streaming. tap it for full screen, drag it to move, drag its corner or pinch to resize, x closes it.", prefs.floatMeter) { on ->
             if (on && !Settings.canDrawOverlays(this)) {
                 // Granted on a system page; the user flips the switch again on return.
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))

@@ -2,6 +2,7 @@ package com.airplay.streamer.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
@@ -10,16 +11,19 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.provider.Settings
 import com.airplay.streamer.R
+import com.airplay.streamer.VuFullscreenActivity
 import com.airplay.streamer.service.AudioCaptureService
 import com.airplay.streamer.util.Prefs
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The level meter in a window over other apps. Drag it to move; drag the corner grip or pinch
+ * The level meter in a window over other apps. Tap for full screen, drag to move, drag the corner grip or pinch
  * to resize. Position and size are kept for the next session.
  */
 class FloatingMeter(context: Context, private val prefs: Prefs) {
@@ -47,6 +51,13 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
         meter.source = { AudioCaptureService.takeLevels() }
         root.addView(meter, FrameLayout.LayoutParams(-1, -1))
         root.addView(Grip(), FrameLayout.LayoutParams((GRIP_DP * dp).toInt(), (GRIP_DP * dp).toInt(), Gravity.BOTTOM or Gravity.END))
+        val close = FloatingCloseButton(ctx, ctx.getString(R.string.float_meter_close))
+        // Closing turns the setting off, so the meter does not come back with the next session.
+        close.setOnClickListener {
+            prefs.floatMeter = false
+            AudioCaptureService.refreshFloatingMeter()
+        }
+        root.addView(close, FrameLayout.LayoutParams((CLOSE_DP * dp).toInt(), (CLOSE_DP * dp).toInt(), Gravity.TOP or Gravity.END))
         lp.x = prefs.floatX.takeIf { it >= 0 } ?: (DEFAULT_MARGIN_DP * dp).toInt()
         lp.y = prefs.floatY.takeIf { it >= 0 } ?: (DEFAULT_TOP_DP * dp).toInt()
         applyZoom()
@@ -99,14 +110,19 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
         var downY = 0f
         var startX = 0
         var startY = 0
+        var moved = false
+        val slop = ViewConfiguration.get(ctx).scaledTouchSlop
         root.setOnTouchListener { _, e ->
             pinch.onTouchEvent(e)
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = e.rawX; downY = e.rawY; startX = lp.x; startY = lp.y
+                    moved = false
                 }
+                MotionEvent.ACTION_POINTER_DOWN -> moved = true
                 // Moving while two fingers pinch would make the window jump.
                 MotionEvent.ACTION_MOVE -> if (!pinch.isInProgress && e.pointerCount == 1) {
+                    if (abs(e.rawX - downX) > slop || abs(e.rawY - downY) > slop) moved = true
                     lp.x = startX + (e.rawX - downX).roundToInt()
                     lp.y = startY + (e.rawY - downY).roundToInt()
                     update()
@@ -116,10 +132,18 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
                     val i = if (e.actionIndex == 0) 1 else 0
                     downX = e.getRawX(i); downY = e.getRawY(i); startX = lp.x; startY = lp.y
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> save()
+                MotionEvent.ACTION_UP -> {
+                    save()
+                    if (!moved) openFullScreen()
+                }
+                MotionEvent.ACTION_CANCEL -> save()
             }
             true
         }
+    }
+
+    private fun openFullScreen() {
+        ctx.startActivity(Intent(ctx, VuFullscreenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun resize(newZoom: Float) {
@@ -166,6 +190,7 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
         const val NATURAL_W_DP = 260f
         const val MIN_ZOOM = 0.5f
         const val GRIP_DP = 28f
+        const val CLOSE_DP = 28f
         const val GRIP_COLOR = 0x99FFFFFF.toInt()
         const val DEFAULT_MARGIN_DP = 16f
         const val DEFAULT_TOP_DP = 120f

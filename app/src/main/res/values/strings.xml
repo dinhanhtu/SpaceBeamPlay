@@ -96,6 +96,7 @@
     <string name="setup_listener_title">show what\'s playing</string>
     <string name="setup_listener_text">allow notification access so speakers can show the song, artist and artwork. if android says \"app was denied access\": app info → ⋮ → allow restricted settings (sideloaded apps), then try again.</string>
     <string name="setup_listener_button">allow</string>
+    <string name="float_meter_close">Close the floating meter</string>
     <string name="float_meter_resize">Resize the floating meter</string>
     <string name="vu_meter_description">level meter, tap for full screen</string>
     <string name="vu_fullscreen_description">level meter, tap to close</string>
