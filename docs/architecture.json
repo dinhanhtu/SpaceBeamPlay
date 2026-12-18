@@ -1,0 +1,70 @@
+{
+  "name": "SpaceBeamPlay",
+  "proj": "SBP",
+  "feat": null,
+  "scope": "project",
+  "generated": "2026-12-18",
+  "notes": {
+    "C3": "Inside the Android app: capture, engine, protocol sinks, discovery and the entry points that start a stream.",
+    "C4": "Key types behind the engine and the two protocol sinks."
+  },
+  "elements": [
+    { "id": "user", "type": "person", "name": "Listener", "desc": "Picks speakers, starts and stops the stream, sets volume and latency.", "evidence": "README.md" },
+    { "id": "auto", "type": "person", "name": "Automation", "desc": "Home Assistant, Tasker or adb driving the app through intents and the DACP server.", "evidence": "app/src/main/java/com/airplay/streamer/service/ExternalControl.kt" },
+    { "id": "sys", "type": "system", "name": "SpaceBeamPlay", "desc": "Android app that captures system audio and streams it to AirPlay 1 and 2 speakers, multi-room, with a live level meter.", "evidence": "app/build.gradle.kts" },
+    { "id": "speaker", "type": "external", "name": "AirPlay speakers", "desc": "RAOP (AirPlay 1) and AirPlay 2 receivers on the LAN, e.g. shairport-sync, HomePod, macOS.", "evidence": "docs/AIRPLAY_PROTOCOL.md" },
+    { "id": "android", "type": "external", "name": "Android platform", "desc": "MediaProjection playback capture, NSD/mDNS, notification listener, MediaRouter2 and system UI (HyperOS Super Island).", "evidence": "app/src/main/AndroidManifest.xml" },
+    { "id": "jmdns", "type": "external", "name": "jmDNS", "desc": "Fallback mDNS browser used for AirPlay discovery.", "tech": "org.jmdns:jmdns 3.5.9", "evidence": "app/build.gradle.kts" },
+
+    { "id": "app", "type": "container", "name": "Android app", "tech": "Kotlin, API 30+, single module :app", "parent": "sys", "desc": "UI, capture foreground service, stream engine and protocol clients in one process.", "evidence": "app/src/main/java/com/airplay/streamer" },
+    { "id": "log", "type": "container", "name": "Diagnostics HTTP server", "tech": "ServerSocket, LogServer", "parent": "sys", "desc": "Serves the in-app log over the LAN for debugging; shares the process of the app.", "evidence": "app/src/main/java/com/airplay/streamer/util/LogServer.kt" },
+    { "id": "prefs", "type": "db", "name": "Preferences and secrets", "tech": "SharedPreferences + AndroidKeyStore", "parent": "sys", "desc": "Settings, per-speaker volume and offset, HomeKit pairing credentials and speaker passwords.", "evidence": "app/src/main/java/com/airplay/streamer/util/Prefs.kt, SecretStore.kt" },
+
+    { "id": "ui", "type": "component", "name": "UI", "tech": "ui/, MainActivity, SettingsActivity", "parent": "app", "desc": "Speaker list, volume slider, level meter views, floating meter.", "evidence": "ui/MainViewModel.kt" },
+    { "id": "capture", "type": "component", "name": "Capture service", "tech": "service/AudioCaptureService", "parent": "app", "desc": "Foreground service holding the MediaProjection and feeding PCM to the engine.", "evidence": "service/AudioCaptureService.kt:81" },
+    { "id": "control", "type": "component", "name": "Control surfaces", "tech": "StreamController, ExternalControl, tile, shortcut, DacpServer", "parent": "app", "desc": "Entry points that start or stop streaming and relay remote volume.", "evidence": "service/StreamController.kt, service/ExternalControl.kt, service/DacpServer.kt" },
+    { "id": "router", "type": "component", "name": "Media route provider", "tech": "router/AirPlayRouteProviderService", "parent": "app", "desc": "Exposes speakers as system output routes through MediaRouter2.", "evidence": "router/AirPlayRouteProviderService.kt:52" },
+    { "id": "engine", "type": "component", "name": "Stream engine", "tech": "engine/", "parent": "app", "desc": "Per-speaker sessions, capture timeline, level meter, sink selection.", "evidence": "engine/StreamEngine.kt:16, engine/StreamSession.kt:51" },
+    { "id": "raop", "type": "component", "name": "RAOP sink", "tech": "raop/", "parent": "app", "desc": "AirPlay 1: RTSP session, RTP audio, ALAC or PCM.", "evidence": "raop/RaopSink.kt:43" },
+    { "id": "ap2", "type": "component", "name": "AirPlay 2 sink", "tech": "airplay2/", "parent": "app", "desc": "HomeKit pairing, encrypted RTSP, PTP/NTP timing, event channel.", "evidence": "airplay2/AirPlay2Sink.kt:33" },
+    { "id": "disc", "type": "component", "name": "Discovery", "tech": "discovery/", "parent": "app", "desc": "Finds _raop._tcp and _airplay._tcp records and merges them per device.", "evidence": "discovery/DiscoveryRepository.kt:19" },
+    { "id": "media", "type": "component", "name": "Now-playing tracker", "tech": "MediaInfoTracker, NotificationListener", "parent": "app", "desc": "Reads track metadata so speakers with a display get title, artist and artwork.", "evidence": "service/MediaInfoTracker.kt:28" },
+
+    { "id": "fSession", "type": "code", "name": "StreamSession", "parent": "engine", "desc": "Owns one sink per speaker, state flow of speakers and volume.", "evidence": "engine/StreamSession.kt:51" },
+    { "id": "fFactory", "type": "code", "name": "SinkFactory", "parent": "engine", "desc": "Chooses RaopSink or AirPlay2Sink from the device record and transport override.", "evidence": "engine/SinkFactory.kt:87" },
+    { "id": "fSink", "type": "code", "name": "AudioSink", "parent": "engine", "desc": "Interface both sinks implement.", "evidence": "engine/AudioSink.kt:50" },
+    { "id": "fPtp", "type": "code", "name": "PtpMaster", "parent": "ap2", "desc": "Acts as PTP grandmaster for receivers that need it.", "evidence": "airplay2/PtpMaster.kt:36" },
+    { "id": "fPair", "type": "code", "name": "HapPairing", "parent": "ap2", "desc": "SRP-6a PIN pairing and credential storage hooks.", "evidence": "airplay2/HapPairing.kt:51" },
+    { "id": "fAlac", "type": "code", "name": "AlacEncoder", "parent": "raop", "desc": "Lossless ALAC encoding of captured PCM.", "evidence": "audio/AlacEncoder.kt" }
+  ],
+  "relationships": [
+    { "from": "user", "to": "sys", "desc": "Chooses speakers and controls playback", "protocol": "Touch UI" },
+    { "from": "auto", "to": "sys", "desc": "Starts, stops and sets volume", "protocol": "Intents, DACP over TCP" },
+    { "from": "sys", "to": "speaker", "desc": "Streams audio and sets volume", "protocol": "RTSP, RTP/UDP, AirPlay 2" },
+    { "from": "sys", "to": "android", "desc": "Captures playback audio, discovers speakers, reads now-playing", "protocol": "Android APIs" },
+    { "from": "sys", "to": "jmdns", "desc": "Browses mDNS", "protocol": "mDNS" },
+
+    { "from": "app", "to": "prefs", "desc": "Reads and writes settings and credentials", "protocol": "SharedPreferences" },
+    { "from": "app", "to": "log", "desc": "Publishes log lines", "protocol": "in-process" },
+    { "from": "app", "to": "speaker", "desc": "Streams audio", "protocol": "RTSP, RTP/UDP" },
+
+    { "from": "ui", "to": "control", "desc": "Starts and stops streaming", "protocol": "call" },
+    { "from": "ui", "to": "engine", "desc": "Observes speaker state and level", "protocol": "StateFlow" },
+    { "from": "control", "to": "capture", "desc": "Starts the foreground service", "protocol": "Intent" },
+    { "from": "router", "to": "control", "desc": "Connects and disconnects routes", "protocol": "call" },
+    { "from": "capture", "to": "engine", "desc": "Feeds PCM packets", "protocol": "call" },
+    { "from": "engine", "to": "raop", "desc": "Sends audio to AirPlay 1 speakers", "protocol": "AudioSink" },
+    { "from": "engine", "to": "ap2", "desc": "Sends audio to AirPlay 2 speakers", "protocol": "AudioSink" },
+    { "from": "disc", "to": "ui", "desc": "Publishes found speakers", "protocol": "Flow" },
+    { "from": "disc", "to": "jmdns", "desc": "Browses services", "protocol": "mDNS" },
+    { "from": "media", "to": "engine", "desc": "Supplies track metadata", "protocol": "call" },
+    { "from": "media", "to": "android", "desc": "Listens to media notifications", "protocol": "NotificationListenerService" },
+    { "from": "capture", "to": "android", "desc": "Plays back capture via MediaProjection", "protocol": "AudioPlaybackCapture" },
+
+    { "from": "fSession", "to": "fFactory", "desc": "Creates a sink per speaker", "protocol": "call" },
+    { "from": "fFactory", "to": "fSink", "desc": "Returns the implementation as", "protocol": "interface" },
+    { "from": "ap2", "to": "fPtp", "desc": "Needs timing", "protocol": "call" },
+    { "from": "ap2", "to": "fPair", "desc": "Pairs with receiver", "protocol": "call" },
+    { "from": "raop", "to": "fAlac", "desc": "Encodes", "protocol": "call" }
+  ]
+}
