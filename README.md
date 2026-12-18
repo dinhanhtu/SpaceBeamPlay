@@ -1,16 +1,17 @@
-# centuryplay
+# SpaceBeamPlay
 
 stream audio from your android device to airplay speakers.
 
 ![android](https://img.shields.io/badge/android-11%2B-green)
 ![airplay](https://img.shields.io/badge/airplay-1%20%2B%202-blue)
 ![license](https://img.shields.io/badge/license-agpl--3.0-yellow)
-[![build](https://github.com/g8row/centuryplay/actions/workflows/build.yml/badge.svg)](https://github.com/g8row/centuryplay/actions/workflows/build.yml)
+[![build](https://github.com/dinhanhtu/centuryplay/actions/workflows/build.yml/badge.svg)](https://github.com/dinhanhtu/centuryplay/actions/workflows/build.yml)
 
 <div align="center">
-  <img src="images/main.png" width="220" />
-  <img src="images/streaming.png" width="220" />
-  <img src="images/settings.png" width="220" />
+  <img src="images/demo.gif" width="200" />
+  <img src="images/main.png" width="200" />
+  <img src="images/streaming.png" width="200" />
+  <img src="images/settings.png" width="200" />
 </div>
 
 <div align="center">
@@ -21,7 +22,7 @@ stream audio from your android device to airplay speakers.
 
 started as a way to breathe new life into a bang & olufsen beosound century - a beautiful 1990s hi-fi system with stunning sound quality but no wireless capabilities. by adding a raspberry pi running [shairport-sync](https://github.com/mikebrady/shairport-sync), the century can now receive airplay streams.
 
-centuryplay completes the chain by letting android devices stream system audio to shairport-sync (or any airplay receiver), effectively turning a vintage b&o system into a modern wireless speaker.
+SpaceBeamPlay completes the chain by letting android devices stream system audio to shairport-sync (or any airplay receiver), effectively turning a vintage b&o system into a modern wireless speaker.
 
 ## features
 
@@ -82,7 +83,7 @@ bottom line: excellent quality, but not bit-perfect hi-res. cd quality (16-bit/4
 
 1. clone the repository:
    ```bash
-   git clone https://github.com/g8row/centuryplay.git
+   git clone https://github.com/dinhanhtu/centuryplay.git
    cd centuryplay
    ```
 
@@ -98,7 +99,7 @@ bottom line: excellent quality, but not bit-perfect hi-res. cd quality (16-bit/4
 
 ### from release
 
-download `centuryplay-v2.1.2.apk` from the [latest release](https://github.com/g8row/centuryplay/releases/latest). it installs over v2.0 and v1.x.
+download `centuryplay-v2.1.2.apk` from the [latest release](https://github.com/dinhanhtu/centuryplay/releases/latest). it installs over v2.0 and v1.x.
 every push to master also builds a debug apk (actions → build → artifacts).
 
 #### sideloaded apk: notifications denied (android 13+)
@@ -110,7 +111,7 @@ an apk installed outside the play store is under android's *restricted settings*
 
 ## usage
 
-1. open centuryplay and tap a speaker. that's it — tap more speakers to add them, tap again to remove.
+1. open SpaceBeamPlay and tap a speaker. that's it — tap more speakers to add them, tap again to remove.
 2. the first time, android asks to allow audio capture (see below to skip it).
 3. from then on you can also use the media controls' output picker, the quick settings tile, the widget or the volume buttons.
 
@@ -142,7 +143,7 @@ adb shell am broadcast -p com.airplay.streamer -a com.airplay.streamer.action.SE
 
 the broadcast must name the package (`-p com.airplay.streamer`, tasker's "package" field): android drops broadcasts that don't. home assistant companion app: `command_broadcast_intent` with `intent_package_name: com.airplay.streamer` and the action above, or `command_activity`.
 broadcasts can only start streaming when capture needs no prompt (the adb appops command); send the
-command as an activity (`command_activity`, `am start -a …`) and centuryplay can show the prompt itself.
+command as an activity (`command_activity`, `am start -a …`) and SpaceBeamPlay can show the prompt itself.
 each command answers with a `com.airplay.streamer.action.RESULT` broadcast (`action`, `success`, `message`) for tasker.
 
 ## how it works
@@ -174,7 +175,7 @@ see [docs/airplay_protocol.md](docs/AIRPLAY_PROTOCOL.md) for detailed protocol d
 | receiver | protocol | status | notes |
 |----------|----------|--------|-------|
 | shairport-sync 4.x (airplay 1 build) | airplay 1 | verified | alac, metadata, multi-room |
-| shairport-sync 4.x (airplay 2 build) | airplay 1 | verified | its airplay 2 mode is ptp-only, so centuryplay uses its airplay 1 endpoint |
+| shairport-sync 4.x (airplay 2 build) | airplay 1 | verified | its airplay 2 mode is ptp-only, so SpaceBeamPlay uses its airplay 1 endpoint |
 | macos airplay receiver | airplay 2 | connects | the mac asks to accept each new sender (15 s) |
 | airport express | airplay 1 | expected to work | |
 | homepod / apple tv (transient pairing) | airplay 2 | expected to work | pyatv-compatible path |
@@ -183,7 +184,7 @@ see [docs/airplay_protocol.md](docs/AIRPLAY_PROTOCOL.md) for detailed protocol d
 
 ## limitations
 
-- some apps block audio capture (netflix, apple music) — centuryplay tells you when that happens.
+- some apps block audio capture (netflix, apple music) — SpaceBeamPlay tells you when that happens.
 - latency: 1 s by default (adjustable 0.15–4 s; lower it for snappier playback on a good network); use the per-speaker audio delay to line up speakers or video.
 - fairplay-only receivers can't be supported.
 
