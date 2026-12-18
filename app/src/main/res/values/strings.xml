@@ -94,7 +94,7 @@
     <string name="setup_permissions_text">centuryplay streams whatever your phone is playing. android needs your ok first.</string>
     <string name="setup_permissions_button">allow</string>
     <string name="setup_listener_title">show what\'s playing</string>
-    <string name="setup_listener_text">allow notification access so speakers can show the song, artist and artwork.</string>
+    <string name="setup_listener_text">allow notification access so speakers can show the song, artist and artwork. if android says \"app was denied access\": app info → ⋮ → allow restricted settings (sideloaded apps), then try again.</string>
     <string name="setup_listener_button">allow</string>
     <string name="dismiss">dismiss</string>
 

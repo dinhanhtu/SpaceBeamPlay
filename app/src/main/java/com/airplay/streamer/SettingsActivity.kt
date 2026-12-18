@@ -130,7 +130,7 @@ class SettingsActivity : AppCompatActivity() {
         action("track info access", {
             if (!MediaInfoTracker.isListenerBuilt(this)) "not included in this build"
             else if (MediaInfoTracker.hasNotificationAccess(this)) "allowed — speakers can show what's playing"
-            else "not allowed — tap to allow notification access"
+            else "not allowed — tap to allow. if android denies it: app info → ⋮ → allow restricted settings"
         }) {
             if (MediaInfoTracker.isListenerBuilt(this)) {
                 MediaInfoTracker.enableListener(this)

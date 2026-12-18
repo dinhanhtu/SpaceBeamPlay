@@ -18,7 +18,7 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
     /** The height the look wants when the layout leaves it free. */
     fun heightFor(look: VuLook): Int = (dp * when (look) {
         VuLook.BARS -> 40f
-        VuLook.NEEDLE -> 84f
+        VuLook.NEEDLE -> 120f
         VuLook.TALL -> 120f
         VuLook.OFF -> 0f
     }).toInt()
@@ -82,7 +82,8 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
 
     private fun needles(canvas: Canvas, w: Float, h: Float, ch: Array<Vu.Channel>) {
         val cellW = w / 2
-        val radius = minOf(h * 0.78f, cellW / 2 / sin(Math.toRadians(SWING)).toFloat() - 6 * dp)
+        // Both limits matter: the scale's chord must fit the cell's width, its top the height.
+        val radius = minOf(h - 14 * dp - 6 * dp, cellW / 2 / sin(Math.toRadians(SWING)).toFloat() - 2 * dp)
         stroke.strokeWidth = 3 * dp
         for (i in 0..1) {
             val cx = cellW * i + cellW / 2
@@ -120,7 +121,7 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
     }
 
     private companion object {
-        const val SWING = 50.0
+        const val SWING = 45.0
         const val GREEN = 0xFF43A047.toInt()
         const val AMBER = 0xFFFFB300.toInt()
         const val RED = 0xFFE53935.toInt()
