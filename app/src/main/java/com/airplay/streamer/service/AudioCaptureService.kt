@@ -797,16 +797,18 @@ class AudioCaptureService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         if (session != null) {
-            val connecting = st.speakers.any { it.status == SpeakerStatus.CONNECTING || it.status == SpeakerStatus.RECONNECTING }
-            builder.setContentTitle(getString(R.string.streaming_notification_title, speakerSummary(st)))
-                .setContentText(
-                    when {
-                        connecting -> getString(R.string.connecting)
-                        _sleepAt.value > 0 -> getString(R.string.sleep_timer_notification,
-                            java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(_sleepAt.value)))
-                        else -> st.source.ifEmpty { getString(R.string.streaming_notification_text) }
-                    }
-                )
+            // One speaker retrying must not hide that the others already play.
+            val connecting = !st.isStreaming && st.speakers.any { it.status == SpeakerStatus.CONNECTING || it.status == SpeakerStatus.RECONNECTING }
+            val title = getString(R.string.streaming_notification_title, speakerSummary(st))
+            val text = when {
+                connecting -> getString(R.string.connecting)
+                _sleepAt.value > 0 -> getString(R.string.sleep_timer_notification,
+                    java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(_sleepAt.value)))
+                else -> st.source.ifEmpty { getString(R.string.streaming_notification_text) }
+            }
+            FocusIsland.apply(this, builder, title, text)
+            builder.setContentTitle(title)
+                .setContentText(text)
                 .addAction(R.drawable.ic_volume_down, getString(R.string.volume_down), action(ACTION_VOLUME_DOWN, 2))
                 .addAction(R.drawable.ic_stop, getString(R.string.stop_streaming), action(ACTION_STOP, 1))
                 .addAction(R.drawable.ic_volume_up, getString(R.string.volume_up), action(ACTION_VOLUME_UP, 3))
