@@ -365,15 +365,12 @@
                             android:textColor="?attr/colorPrimary"
                             tools:text="playing on century" />
 
-                        <com.google.android.material.progressindicator.LinearProgressIndicator
-                            android:id="@+id/levelMeter"
+                        <com.airplay.streamer.ui.VuMeterView
+                            android:id="@+id/vuMeter"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:layout_marginEnd="16dp"
-                            android:max="100"
-                            app:trackCornerRadius="4dp"
-                            app:trackThickness="4dp" />
+                            android:layout_marginEnd="16dp" />
                     </LinearLayout>
 
                     <ImageButton

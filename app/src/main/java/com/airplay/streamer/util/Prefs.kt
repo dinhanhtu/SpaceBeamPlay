@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.provider.Settings
 import com.airplay.streamer.ui.DotField
+import com.airplay.streamer.ui.VuLook
 
 /** Typed access to user settings (shared by activities, the service, the tile and the router). */
 class Prefs(context: Context) {
@@ -76,6 +77,10 @@ class Prefs(context: Context) {
     var dotStyle: Int
         get() = DotField.normalize(raw.getInt("dot_style", DotField.CYCLE))
         set(v) = raw.edit().putInt("dot_style", v).apply()
+
+    var vuLook: VuLook
+        get() = VuLook.parse(raw.getString("vu_look", null))
+        set(v) = raw.edit().putString("vu_look", v.name).apply()
 
     var keepScreenOn: Boolean
         get() = raw.getBoolean("keep_screen_on", false)

@@ -43,6 +43,7 @@ import com.airplay.streamer.engine.SessionState
 import com.airplay.streamer.engine.SpeakerStatus
 import com.airplay.streamer.engine.StreamSession
 import com.airplay.streamer.engine.TrackMetadata
+import com.airplay.streamer.engine.VuReading
 import com.airplay.streamer.util.Alerts
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.Prefs
@@ -119,8 +120,8 @@ class AudioCaptureService : Service() {
         private val _volumeState = MutableStateFlow(60)
         val volumeState: StateFlow<Int> = _volumeState.asStateFlow()
 
-        /** Live capture level 0..1 for the UI meter. */
-        val level: Float get() = instance?.session?.engine?.level ?: 0f
+        /** Levels captured since the last call, for the UI meter. */
+        fun takeLevels(): VuReading? = instance?.session?.engine?.meter?.take()
     }
 
     private val errorHandler = CoroutineExceptionHandler { _, e -> LogServer.log("E/Service: ${e.stackTraceToString()}") }

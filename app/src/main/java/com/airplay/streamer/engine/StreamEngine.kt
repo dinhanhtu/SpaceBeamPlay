@@ -22,9 +22,8 @@ class StreamEngine(latencyMs: Int) {
     private var thread: Thread? = null
     private var source: PcmSource? = null
 
-    /** Peak level of the most recent packet, 0..1 (for a UI level meter). */
-    @Volatile var level: Float = 0f
-        private set
+    /** Stereo levels for the UI meter. */
+    val meter = LevelMeter()
 
     /** Milliseconds of continuous digital silence so far. */
     @Volatile var silenceMs: Long = 0
@@ -113,7 +112,7 @@ class StreamEngine(latencyMs: Int) {
             timeline.onFramesCaptured(frameIndex + AudioPacket.FRAMES, now)
 
             val peak = peakOf(buffer)
-            level = peak / 32768f
+            meter.update(buffer)
             silenceMs = if (peak == 0) silenceMs + PACKET_MS else 0
             dispatch(AudioPacket(buffer, frameIndex, peak == 0))
             frameIndex += AudioPacket.FRAMES

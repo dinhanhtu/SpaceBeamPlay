@@ -23,6 +23,7 @@ import com.airplay.streamer.service.MediaInfoTracker
 import com.airplay.streamer.service.StreamController
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.ui.DotField
+import com.airplay.streamer.ui.VuLook
 import com.airplay.streamer.util.Prefs
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.DynamicColors
@@ -92,6 +93,17 @@ class SettingsActivity : AppCompatActivity() {
                 .setTitle("dotmatrix backdrop")
                 .setSingleChoiceItems(modes.map(::dotStyleLabel).toTypedArray(), modes.indexOf(prefs.dotStyle)) { d, i ->
                     prefs.dotStyle = modes[i]
+                    d.dismiss()
+                    recreate()
+                }
+                .show()
+        }
+
+        action("level meter", { prefs.vuLook.label }) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("level meter")
+                .setSingleChoiceItems(VuLook.entries.map { it.label }.toTypedArray(), prefs.vuLook.ordinal) { d, i ->
+                    prefs.vuLook = VuLook.entries[i]
                     d.dismiss()
                     recreate()
                 }

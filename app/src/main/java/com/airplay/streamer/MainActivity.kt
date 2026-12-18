@@ -90,6 +90,8 @@ class MainActivity : AppCompatActivity() {
         viewModel.refreshTracker()
         viewModel.onForeground()
         binding.dotMatrix.mode = prefs.dotStyle
+        binding.vuMeter.look = prefs.vuLook
+        binding.vuMeter.source = { AudioCaptureService.takeLevels() }
         checkForManualDevice()
         updateSetupCard()
         window.apply {
@@ -370,7 +372,6 @@ class MainActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (isActive) {
                     if (binding.controlsCard.visibility == View.VISIBLE) {
-                        binding.levelMeter.setProgressCompat((AudioCaptureService.level * 100).toInt(), true)
                         val progress = viewModel.trackProgress()
                         binding.trackProgress.visibility = if (progress == null) View.INVISIBLE else View.VISIBLE
                         if (progress != null) binding.trackProgress.setProgressCompat((progress * 1000).toInt(), false)
