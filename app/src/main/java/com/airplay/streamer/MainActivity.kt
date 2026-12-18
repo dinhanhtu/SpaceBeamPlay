@@ -3,6 +3,7 @@ package com.airplay.streamer
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Build
+import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
@@ -12,6 +13,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -38,7 +40,6 @@ import com.airplay.streamer.ui.SpeakerRow
 import com.airplay.streamer.util.Alerts
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.Prefs
-import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.delay
@@ -66,9 +67,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        DynamicColors.applyToActivityIfAvailable(this)
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The theme is always dark, so the bars need light icons whatever the system mode is.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         prefs = Prefs(this)

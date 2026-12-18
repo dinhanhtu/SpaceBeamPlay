@@ -1,50 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A play triangle inside a tilted orbit ring; the ring's near half passes in front. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    
-    <!-- Android head (half circle / dome shape - Android 12+ style) -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-25">
+        <path
+            android:strokeColor="#FF000000"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M24,54 a30,11 0 1,0 60,0 a30,11 0 1,0 -60,0"/>
+    </group>
     <path
-        android:fillColor="#000000"
-        android:pathData="M34,72 L34,62 A20,20 0 0,1 74,62 L74,72 Z"/>
-    
-    <!-- Left antenna -->
+        android:fillColor="#FF000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="6"
+        android:strokeLineJoin="round"
+        android:pathData="M47,40 L71,54 L47,68 Z"/>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-25">
+        <path
+            android:strokeColor="#FF000000"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M24,54 a30,11 0 0,0 60,0"/>
+    </group>
     <path
-        android:strokeColor="#000000"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M42,44 L38,36"/>
-    
-    <!-- Right antenna -->
-    <path
-        android:strokeColor="#000000"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M66,44 L70,36"/>
-    
-    <!-- AirPlay broadcast waves (concentric arcs above the head) -->
-    <path
-        android:strokeColor="#000000"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M46,32 Q54,26 62,32"/>
-    
-    <path
-        android:strokeColor="#000000"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M40,26 Q54,16 68,26"/>
-    
-    <path
-        android:strokeColor="#000000"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M34,20 Q54,6 74,20"/>
+        android:fillColor="#FF000000"
+        android:pathData="M82,22 L83.6,27.4 L89,29 L83.6,30.6 L82,36 L80.4,30.6 L75,29 L80.4,27.4 Z"/>
 </vector>

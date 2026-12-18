@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fallback palette (Material 3, blue seed) for devices without dynamic color. -->
-    <color name="md_primary">#FF36618E</color>
-    <color name="md_on_primary">#FFFFFFFF</color>
-    <color name="md_primary_container">#FFD1E4FF</color>
-    <color name="md_on_primary_container">#FF001D36</color>
-    <color name="md_secondary">#FF535F70</color>
-    <color name="md_on_secondary">#FFFFFFFF</color>
-    <color name="md_secondary_container">#FFD7E3F7</color>
-    <color name="md_on_secondary_container">#FF101C2B</color>
-    <color name="md_surface">#FFF8F9FF</color>
-    <color name="md_on_surface">#FF191C20</color>
-    <color name="md_surface_variant">#FFDFE2EB</color>
-    <color name="md_on_surface_variant">#FF43474E</color>
-    <color name="md_surface_container_high">#FFE7E8EE</color>
+    <!-- Brand palette: dark neon, used on every Android version (no dynamic colour). -->
+    <color name="md_primary">#FFB69CFF</color>
+    <color name="md_on_primary">#FF1B0050</color>
+    <color name="md_primary_container">#FF1A1038</color>
+    <color name="md_on_primary_container">#FFE6DCFF</color>
+    <color name="md_secondary">#FF2FE6F2</color>
+    <color name="md_on_secondary">#FF00363B</color>
+    <color name="md_secondary_container">#FF0F3E4A</color>
+    <color name="md_on_secondary_container">#FFC2F8FF</color>
+    <color name="md_surface">#FF0B0A16</color>
+    <color name="md_on_surface">#FFEDEBFA</color>
+    <color name="md_surface_variant">#FF2C2945</color>
+    <color name="md_on_surface_variant">#FFBDB8D8</color>
+    <color name="md_surface_container_high">#FF1B1930</color>
+    <color name="md_outline_variant">#FF4A4570</color>
+    <color name="neon_glow">#FF3A1C7A</color>
     <color name="black">#FF000000</color>
     <color name="status_bar_scrim">#00000000</color>
 </resources>

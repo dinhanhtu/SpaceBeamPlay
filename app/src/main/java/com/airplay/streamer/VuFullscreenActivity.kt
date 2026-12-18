@@ -10,13 +10,11 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.airplay.streamer.service.AudioCaptureService
 import com.airplay.streamer.ui.VuMeterView
 import com.airplay.streamer.util.Prefs
-import com.google.android.material.color.DynamicColors
 
 /** The level meter on the whole screen, opened by tapping it on the main screen. Tap or Back closes. */
 class VuFullscreenActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        DynamicColors.applyToActivityIfAvailable(this)
         super.onCreate(savedInstanceState)
         val prefs = Prefs(this)
         val face = prefs.vuTheme

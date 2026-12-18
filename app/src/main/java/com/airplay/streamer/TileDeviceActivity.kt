@@ -13,7 +13,6 @@ import com.airplay.streamer.engine.SpeakerStatus
 import com.airplay.streamer.service.StreamController
 import com.airplay.streamer.ui.MainViewModel
 import com.airplay.streamer.ui.SpeakerAdapter
-import com.google.android.material.color.DynamicColors
 import kotlinx.coroutines.launch
 
 /**
@@ -26,7 +25,6 @@ class TileDeviceActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        DynamicColors.applyToActivityIfAvailable(this)
         super.onCreate(savedInstanceState)
         binding = ActivityTileDeviceBinding.inflate(layoutInflater)
         setContentView(binding.root)

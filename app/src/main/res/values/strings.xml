@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">centuryplay</string>
+    <string name="app_name">SpaceBeamPlay</string>
     <string name="no_speakers_found">searching for speakers…</string>
     <string name="searching_speakers">looking for airplay speakers…</string>
     <string name="searching_hint">make sure your phone and speakers are on the same wi-fi</string>
