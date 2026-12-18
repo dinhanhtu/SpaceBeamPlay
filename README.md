@@ -190,6 +190,38 @@ see [docs/airplay_protocol.md](docs/AIRPLAY_PROTOCOL.md) for detailed protocol d
 | sonos / ikea symfonisk | airplay 2 | expected to work | owntone-compatible alac path; reports welcome |
 | airscreen / samsung | raop + fairplay | unsupported | requires fairplay sapv2 (`et=5`) sender crypto |
 
+## speakers from raspberry pis
+
+any raspberry pi running shairport-sync shows up as a speaker, so a few pis give you whole-home audio for very little money. a pi zero w or zero 2 w is enough.
+
+1. flash raspberry pi os lite, join the wifi (same subnet as the phone, so mdns works) and install shairport-sync:
+
+   ```sh
+   sudo apt install shairport-sync
+   ```
+
+   the stock raspberry pi os package is the airplay 1 build, which SpaceBeamPlay supports fully (see [tested receivers](#tested-receivers)).
+
+2. pick the output. the zero has no analog jack, so use a usb sound card, an i2s dac hat (e.g. hifiberry) or hdmi. `aplay -l` lists the cards; note the number of yours.
+
+3. name the speaker and point it at the card in `/etc/shairport-sync.conf`:
+
+   ```
+   general = { name = "kitchen"; };
+   alsa = { output_device = "hw:1"; };
+   ```
+
+   `hw:1` is card 1 from `aplay -l`. give each pi its own name.
+
+4. `sudo systemctl enable --now shairport-sync`. the speaker appears in the app within a few seconds; tap all the pis you want.
+
+tips:
+
+- every pi gets its own stream from the phone, with its own volume. all of them share one clock, so they stay in sync.
+- if two rooms echo, use the per-speaker audio delay in the app to line them up (different dacs and wifi paths can be a few ms apart).
+- both zeros are 2.4 ghz only; if a pi drops out, move it closer or put it on ethernet (usb adapter).
+- raise the latency (limitations below) if a weak link stutters.
+
 ## limitations
 
 - some apps block audio capture (netflix, apple music) — SpaceBeamPlay tells you when that happens.
