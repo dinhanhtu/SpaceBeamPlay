@@ -12,10 +12,16 @@ class FocusIslandTest {
 
     @Test
     fun speakerNameWithQuoteKeepsParamsParseable() {
-        val json = FocusIsland.params("""Kim's "Den"""", "streaming")
+        val json = FocusIsland.params("""Kim's "Den"""", "streaming", "miui.focus.pic_speaker")
         // Unescaped quotes would end a string early; count only the unescaped ones.
         val bare = json.replace("\\\"", "").count { it == '"' }
         assertEquals(0, bare % 2)
         assertTrue(json.contains("""Kim's \"Den\""""))
+    }
+
+    @Test
+    fun bothIslandSizesUseTheGivenPicture() {
+        val json = FocusIsland.params("t", "c", "miui.focus.pic_meter")
+        assertEquals(2, Regex("\"pic\":\"miui.focus.pic_meter\"").findAll(json).count())
     }
 }

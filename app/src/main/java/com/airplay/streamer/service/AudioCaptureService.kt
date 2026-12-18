@@ -141,6 +141,13 @@ class AudioCaptureService : Service() {
     private val errorHandler = CoroutineExceptionHandler { _, e -> LogServer.log("E/Service: ${e.stackTraceToString()}") }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + errorHandler)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val islandMeter = IslandMeter(
+        mainHandler,
+        read = { session?.engine?.meter?.takeForIsland() },
+        // Nobody sees the island with the screen off, and each frame is a notification post.
+        active = { session != null && getSystemService(PowerManager::class.java).isInteractive && FocusIsland.available(this) },
+        repost = { updateNotification(_state.value) },
+    )
     private lateinit var prefs: Prefs
 
     private var mediaProjection: MediaProjection? = null
@@ -335,6 +342,7 @@ class AudioCaptureService : Service() {
             }
         }
         session = s
+        islandMeter.start()
         s.start(source)
         withContext(Dispatchers.Main) { onSessionStarted(s) }
         return s
@@ -467,6 +475,7 @@ class AudioCaptureService : Service() {
     private fun endSession(reason: String) {
         val s = session ?: return
         session = null
+        islandMeter.stop()
         hideFloatingMeter()
         LogServer.log("Ending session: $reason")
         sleepJob?.cancel()
@@ -837,7 +846,7 @@ class AudioCaptureService : Service() {
                     java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(_sleepAt.value)))
                 else -> st.source.ifEmpty { getString(R.string.streaming_notification_text) }
             }
-            FocusIsland.apply(this, builder, title, text)
+            FocusIsland.apply(this, builder, title, text, islandMeter.bars)
             builder.setContentTitle(title)
                 .setContentText(text)
                 .addAction(R.drawable.ic_volume_down, getString(R.string.volume_down), action(ACTION_VOLUME_DOWN, 2))

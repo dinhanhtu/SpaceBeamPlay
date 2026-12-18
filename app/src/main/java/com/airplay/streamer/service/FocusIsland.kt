@@ -1,6 +1,7 @@
 package com.airplay.streamer.service
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
@@ -18,20 +19,24 @@ object FocusIsland {
     private const val PARAM = "miui.focus.param"
     private const val PICS = "miui.focus.pics"
     private const val PIC = "miui.focus.pic_speaker"
+    private const val PIC_METER = "miui.focus.pic_meter"
     private const val PERMISSION_TTL_MS = 60_000L
 
     private var permissionAt = -PERMISSION_TTL_MS
     private var permission = false
 
-    fun apply(context: Context, builder: NotificationCompat.Builder, title: String, text: String) {
+    /** [meter], when given, replaces the speaker glyph in both island sizes. */
+    fun apply(context: Context, builder: NotificationCompat.Builder, title: String, text: String, meter: Bitmap?) {
         if (!available(context)) return
-        val pics = Bundle().apply { putParcelable(PIC, Icon.createWithResource(context, R.drawable.ic_speaker)) }
+        val icon = if (meter != null) Icon.createWithBitmap(meter) else Icon.createWithResource(context, R.drawable.ic_speaker)
+        val key = if (meter != null) PIC_METER else PIC
+        val pics = Bundle().apply { putParcelable(key, icon) }
         builder.addExtras(Bundle().apply { putBundle(PICS, pics) })
-        builder.extras.putString(PARAM, params(title, text))
+        builder.extras.putString(PARAM, params(title, text, key))
     }
 
     /** The permission query is a cross-process call, so it is cached; the protocol read is cheap and goes first. */
-    private fun available(context: Context): Boolean {
+    fun available(context: Context): Boolean {
         val protocol = Settings.System.getInt(context.contentResolver, "notification_focus_protocol", 0)
         if (protocol < 3) return false
         val now = SystemClock.elapsedRealtime()
@@ -52,10 +57,10 @@ object FocusIsland {
     }
 
     /** Hand-built: org.json is a stub in unit tests, and only two strings vary. */
-    internal fun params(title: String, text: String): String {
+    internal fun params(title: String, text: String, picKey: String): String {
         val t = escape(title)
         val c = escape(text)
-        val pic = """{"type":1,"pic":"$PIC"}"""
+        val pic = """{"type":1,"pic":"$picKey"}"""
         return """{"param_v2":{"protocol":1,"business":"airplay","updatable":true,""" +
             """"islandFirstFloat":false,"enableFloat":false,"ticker":"$t","aodTitle":"$t",""" +
             """"param_island":{"islandProperty":1,""" +

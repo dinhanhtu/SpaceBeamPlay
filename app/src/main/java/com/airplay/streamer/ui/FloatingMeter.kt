@@ -141,13 +141,22 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
                     downX = e.getRawX(i); downY = e.getRawY(i); startX = lp.x; startY = lp.y
                 }
                 MotionEvent.ACTION_UP -> {
+                    if (moved) snapToEdges() else openFullScreen()
                     save()
-                    if (!moved) openFullScreen()
                 }
                 MotionEvent.ACTION_CANCEL -> save()
             }
             true
         }
+    }
+
+    /** Slides to a nearby screen edge on release; [save] still stores the end position as set here. */
+    private fun snapToEdges() {
+        val threshold = (SNAP_DP * dp).toInt()
+        val margin = (SNAP_MARGIN_DP * dp).toInt()
+        lp.x = EdgeSnap.snap(lp.x, lp.width, screen.widthPixels, threshold, margin)
+        lp.y = EdgeSnap.snap(lp.y, lp.height, screen.heightPixels, threshold, margin)
+        update()
     }
 
     private fun openFullScreen() {
@@ -199,6 +208,8 @@ class FloatingMeter(context: Context, private val prefs: Prefs) {
         const val MIN_ZOOM = 0.5f
         const val GRIP_DP = 28f
         const val STRIP_DP = 28f
+        const val SNAP_DP = 40f
+        const val SNAP_MARGIN_DP = 6f
         const val GRIP_COLOR = 0x99FFFFFF.toInt()
         const val DEFAULT_MARGIN_DP = 16f
         const val DEFAULT_TOP_DP = 120f
