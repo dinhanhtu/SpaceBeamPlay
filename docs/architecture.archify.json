@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SpaceBeamPlay — C1 Context",
+    "output": "architecture.archify.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Listener",
+      "explanation": "Picks speakers, starts and stops the stream, sets volume and latency.\n\nEvidence: README.md",
+      "tag": "Person",
+      "icon": "person"
+    },
+    {
+      "id": "auto",
+      "type": "external",
+      "label": "Automation",
+      "explanation": "Home Assistant, Tasker or adb driving the app through intents and the DACP server.\n\nEvidence: app/src/main/java/com/airplay/streamer/service/ExternalControl.kt",
+      "tag": "Person",
+      "icon": "person"
+    },
+    {
+      "id": "sys",
+      "type": "backend",
+      "label": "SpaceBeamPlay",
+      "explanation": "Android app that captures system audio and streams it to AirPlay 1 and 2 speakers, multi-room, with a live level meter.\n\nEvidence: app/build.gradle.kts",
+      "tag": "Software system",
+      "drilldowns": [
+        {
+          "href": "architecture.archify.c2.html",
+          "label": "C2 Containers of SpaceBeamPlay",
+          "diagram_type": "architecture"
+        },
+        {
+          "href": "architecture.archify.c3.html",
+          "label": "C3 Components of SpaceBeamPlay",
+          "diagram_type": "architecture"
+        },
+        {
+          "href": "architecture.archify.c4.html",
+          "label": "C4 Code of SpaceBeamPlay",
+          "diagram_type": "architecture"
+        }
+      ]
+    },
+    {
+      "id": "speaker",
+      "type": "external",
+      "label": "AirPlay speakers",
+      "explanation": "RAOP (AirPlay 1) and AirPlay 2 receivers on the LAN, e.g. shairport-sync, HomePod, macOS.\n\nEvidence: docs/AIRPLAY_PROTOCOL.md",
+      "tag": "External system"
+    },
+    {
+      "id": "android",
+      "type": "external",
+      "label": "Android platform",
+      "explanation": "MediaProjection playback capture, NSD/mDNS, notification listener, MediaRouter2 and system UI (HyperOS Super Island).\n\nEvidence: app/src/main/AndroidManifest.xml",
+      "tag": "External system"
+    },
+    {
+      "id": "jmdns",
+      "type": "external",
+      "label": "jmDNS",
+      "explanation": "Fallback mDNS browser used for AirPlay discovery.\n\nEvidence: app/build.gradle.kts",
+      "tag": "External system",
+      "sublabel": "org.jmdns:jmdns 3.5.9"
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-to-sys",
+      "from": "user",
+      "to": "sys",
+      "label": "Chooses speakers and controls playback · Touch UI"
+    },
+    {
+      "id": "auto-to-sys",
+      "from": "auto",
+      "to": "sys",
+      "label": "Starts, stops and sets volume · Intents, DACP over TCP"
+    },
+    {
+      "id": "sys-to-speaker",
+      "from": "sys",
+      "to": "speaker",
+      "label": "Streams audio and sets volume · RTSP, RTP/UDP, AirPlay 2 / Stre…"
+    },
+    {
+      "id": "sys-to-android",
+      "from": "sys",
+      "to": "android",
+      "label": "Captures playback audio, discovers speakers, reads now-playing …"
+    },
+    {
+      "id": "sys-to-jmdns",
+      "from": "sys",
+      "to": "jmdns",
+      "label": "Browses mDNS · mDNS / Browses services · mDNS"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "Relationship details",
+      "items": [
+        "SpaceBeamPlay → AirPlay speakers: Streams audio and sets volume · RTSP, RTP/UDP, AirPlay 2 / Streams audio · RTSP, RTP/UDP",
+        "SpaceBeamPlay → Android platform: Captures playback audio, discovers speakers, reads now-playing · Android APIs / Listens to media notifications · NotificationListenerService / Plays back capture via MediaProjection · AudioPlaybackCapture"
+      ]
+    }
+  ]
+}

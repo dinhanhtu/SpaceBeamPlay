@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SpaceBeamPlay — C2 Containers",
+    "output": "architecture.archify.c2.html",
+    "quality_profile": "showcase",
+    "parentHref": "architecture.archify.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "speaker",
+      "type": "external",
+      "label": "AirPlay speakers",
+      "explanation": "RAOP (AirPlay 1) and AirPlay 2 receivers on the LAN, e.g. shairport-sync, HomePod, macOS.\n\nEvidence: docs/AIRPLAY_PROTOCOL.md",
+      "tag": "External system"
+    },
+    {
+      "id": "android",
+      "type": "external",
+      "label": "Android platform",
+      "explanation": "MediaProjection playback capture, NSD/mDNS, notification listener, MediaRouter2 and system UI (HyperOS Super Island).\n\nEvidence: app/src/main/AndroidManifest.xml",
+      "tag": "External system"
+    },
+    {
+      "id": "jmdns",
+      "type": "external",
+      "label": "jmDNS",
+      "explanation": "Fallback mDNS browser used for AirPlay discovery.\n\nEvidence: app/build.gradle.kts",
+      "tag": "External system",
+      "sublabel": "org.jmdns:jmdns 3.5.9"
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "Android app",
+      "explanation": "UI, capture foreground service, stream engine and protocol clients in one process.\n\nEvidence: app/src/main/java/com/airplay/streamer",
+      "tag": "Container",
+      "sublabel": "Kotlin, API 30+, single module :app",
+      "drilldowns": [
+        {
+          "href": "architecture.archify.c3.html",
+          "label": "C3 Components of Android app",
+          "diagram_type": "architecture"
+        },
+        {
+          "href": "architecture.archify.c4.html",
+          "label": "C4 Code of Android app",
+          "diagram_type": "architecture"
+        }
+      ]
+    },
+    {
+      "id": "log",
+      "type": "backend",
+      "label": "Diagnostics HTTP server",
+      "explanation": "Serves the in-app log over the LAN for debugging; shares the process of the app.\n\nEvidence: app/src/main/java/com/airplay/streamer/util/LogServer.kt",
+      "tag": "Container",
+      "sublabel": "ServerSocket, LogServer"
+    },
+    {
+      "id": "prefs",
+      "type": "database",
+      "label": "Preferences and secrets",
+      "explanation": "Settings, per-speaker volume and offset, HomeKit pairing credentials and speaker passwords.\n\nEvidence: app/src/main/java/com/airplay/streamer/util/Prefs.kt, SecretStore.kt",
+      "tag": "Database",
+      "sublabel": "SharedPreferences + AndroidKeyStore"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "SpaceBeamPlay",
+      "wraps": [
+        "app",
+        "log",
+        "prefs"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "app-to-prefs",
+      "from": "app",
+      "to": "prefs",
+      "label": "Reads and writes settings and credentials · SharedPreferences"
+    },
+    {
+      "id": "app-to-log",
+      "from": "app",
+      "to": "log",
+      "label": "Publishes log lines · in-process"
+    },
+    {
+      "id": "app-to-speaker",
+      "from": "app",
+      "to": "speaker",
+      "label": "Streams audio · RTSP, RTP/UDP"
+    },
+    {
+      "id": "app-to-jmdns",
+      "from": "app",
+      "to": "jmdns",
+      "label": "Browses services · mDNS"
+    },
+    {
+      "id": "app-to-android",
+      "from": "app",
+      "to": "android",
+      "label": "Listens to media notifications · NotificationListenerService / …"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "Relationship details",
+      "items": [
+        "Android app → Android platform: Listens to media notifications · NotificationListenerService / Plays back capture via MediaProjection · AudioPlaybackCapture"
+      ]
+    }
+  ]
+}

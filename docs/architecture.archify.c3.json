@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SpaceBeamPlay — C3 Components",
+    "output": "architecture.archify.c3.html",
+    "quality_profile": "showcase",
+    "parentHref": "architecture.archify.c2.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "android",
+      "type": "external",
+      "label": "Android platform",
+      "explanation": "MediaProjection playback capture, NSD/mDNS, notification listener, MediaRouter2 and system UI (HyperOS Super Island).\n\nEvidence: app/src/main/AndroidManifest.xml",
+      "tag": "External system"
+    },
+    {
+      "id": "jmdns",
+      "type": "external",
+      "label": "jmDNS",
+      "explanation": "Fallback mDNS browser used for AirPlay discovery.\n\nEvidence: app/build.gradle.kts",
+      "tag": "External system",
+      "sublabel": "org.jmdns:jmdns 3.5.9"
+    },
+    {
+      "id": "ui",
+      "type": "backend",
+      "label": "UI",
+      "explanation": "Speaker list, volume slider, level meter views, floating meter.\n\nEvidence: ui/MainViewModel.kt",
+      "tag": "Component",
+      "sublabel": "ui/, MainActivity, SettingsActivity"
+    },
+    {
+      "id": "capture",
+      "type": "backend",
+      "label": "Capture service",
+      "explanation": "Foreground service holding the MediaProjection and feeding PCM to the engine.\n\nEvidence: service/AudioCaptureService.kt:81",
+      "tag": "Component",
+      "sublabel": "service/AudioCaptureService"
+    },
+    {
+      "id": "control",
+      "type": "backend",
+      "label": "Control surfaces",
+      "explanation": "Entry points that start or stop streaming and relay remote volume.\n\nEvidence: service/StreamController.kt, service/ExternalControl.kt, service/DacpServer.kt",
+      "tag": "Component",
+      "sublabel": "StreamController, ExternalControl, tile, shortcut, DacpServer"
+    },
+    {
+      "id": "router",
+      "type": "backend",
+      "label": "Media route provider",
+      "explanation": "AirPlayRouteProviderService exposes speakers as system output routes through MediaRouter2.\n\nEvidence: router/AirPlayRouteProviderService.kt:52",
+      "tag": "Component",
+      "sublabel": "router/"
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "label": "Stream engine",
+      "explanation": "Per-speaker sessions, capture timeline, level meter, sink selection.\n\nEvidence: engine/StreamEngine.kt:16, engine/StreamSession.kt:51",
+      "tag": "Component",
+      "sublabel": "engine/",
+      "drilldowns": [
+        {
+          "href": "architecture.archify.c4.html",
+          "label": "C4 Code of Stream engine",
+          "diagram_type": "architecture"
+        }
+      ]
+    },
+    {
+      "id": "raop",
+      "type": "backend",
+      "label": "RAOP sink",
+      "explanation": "AirPlay 1: RTSP session, RTP audio, ALAC or PCM.\n\nEvidence: raop/RaopSink.kt:43",
+      "tag": "Component",
+      "sublabel": "raop/",
+      "drilldowns": [
+        {
+          "href": "architecture.archify.c4.html",
+          "label": "C4 Code of RAOP sink",
+          "diagram_type": "architecture"
+        }
+      ]
+    },
+    {
+      "id": "ap2",
+      "type": "backend",
+      "label": "AirPlay 2 sink",
+      "explanation": "HomeKit pairing, encrypted RTSP, PTP/NTP timing, event channel.\n\nEvidence: airplay2/AirPlay2Sink.kt:33",
+      "tag": "Component",
+      "sublabel": "airplay2/",
+      "drilldowns": [
+        {
+          "href": "architecture.archify.c4.html",
+          "label": "C4 Code of AirPlay 2 sink",
+          "diagram_type": "architecture"
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "type": "backend",
+      "label": "Discovery",
+      "explanation": "Finds _raop._tcp and _airplay._tcp records and merges them per device.\n\nEvidence: discovery/DiscoveryRepository.kt:19",
+      "tag": "Component",
+      "sublabel": "discovery/"
+    },
+    {
+      "id": "media",
+      "type": "backend",
+      "label": "Now-playing tracker",
+      "explanation": "Reads track metadata so speakers with a display get title, artist and artwork.\n\nEvidence: service/MediaInfoTracker.kt:28",
+      "tag": "Component",
+      "sublabel": "MediaInfoTracker, NotificationListener"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Android app",
+      "wraps": [
+        "ui",
+        "capture",
+        "control",
+        "router",
+        "engine",
+        "raop",
+        "ap2",
+        "disc",
+        "media"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "ui-to-control",
+      "from": "ui",
+      "to": "control",
+      "label": "Starts and stops streaming · call"
+    },
+    {
+      "id": "ui-to-engine",
+      "from": "ui",
+      "to": "engine",
+      "label": "Observes speaker state and level · StateFlow"
+    },
+    {
+      "id": "control-to-capture",
+      "from": "control",
+      "to": "capture",
+      "label": "Starts the foreground service · Intent"
+    },
+    {
+      "id": "router-to-control",
+      "from": "router",
+      "to": "control",
+      "label": "Connects and disconnects routes · call"
+    },
+    {
+      "id": "capture-to-engine",
+      "from": "capture",
+      "to": "engine",
+      "label": "Feeds PCM packets · call"
+    },
+    {
+      "id": "engine-to-raop",
+      "from": "engine",
+      "to": "raop",
+      "label": "Sends audio to AirPlay 1 speakers · AudioSink"
+    },
+    {
+      "id": "engine-to-ap2",
+      "from": "engine",
+      "to": "ap2",
+      "label": "Sends audio to AirPlay 2 speakers · AudioSink"
+    },
+    {
+      "id": "disc-to-ui",
+      "from": "disc",
+      "to": "ui",
+      "label": "Publishes found speakers · Flow"
+    },
+    {
+      "id": "disc-to-jmdns",
+      "from": "disc",
+      "to": "jmdns",
+      "label": "Browses services · mDNS"
+    },
+    {
+      "id": "media-to-engine",
+      "from": "media",
+      "to": "engine",
+      "label": "Supplies track metadata · call"
+    },
+    {
+      "id": "media-to-android",
+      "from": "media",
+      "to": "android",
+      "label": "Listens to media notifications · NotificationListenerService"
+    },
+    {
+      "id": "capture-to-android",
+      "from": "capture",
+      "to": "android",
+      "label": "Plays back capture via MediaProjection · AudioPlaybackCapture"
+    }
+  ]
+}

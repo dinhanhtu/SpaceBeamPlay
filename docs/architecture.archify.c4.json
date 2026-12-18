@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SpaceBeamPlay — C4 Code",
+    "output": "architecture.archify.c4.html",
+    "quality_profile": "showcase",
+    "parentHref": "architecture.archify.c3.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "fSession",
+      "type": "backend",
+      "label": "StreamSession",
+      "explanation": "Owns one sink per speaker, state flow of speakers and volume.\n\nEvidence: engine/StreamSession.kt:51",
+      "tag": "Code"
+    },
+    {
+      "id": "fFactory",
+      "type": "backend",
+      "label": "SinkFactory",
+      "explanation": "Chooses RaopSink or AirPlay2Sink from the device record and transport override.\n\nEvidence: engine/SinkFactory.kt:87",
+      "tag": "Code"
+    },
+    {
+      "id": "fSink",
+      "type": "backend",
+      "label": "AudioSink",
+      "explanation": "Interface both sinks implement.\n\nEvidence: engine/AudioSink.kt:50",
+      "tag": "Code"
+    },
+    {
+      "id": "fPtp",
+      "type": "backend",
+      "label": "PtpMaster",
+      "explanation": "Acts as PTP grandmaster for receivers that need it.\n\nEvidence: airplay2/PtpMaster.kt:36",
+      "tag": "Code"
+    },
+    {
+      "id": "fPair",
+      "type": "backend",
+      "label": "HapPairing",
+      "explanation": "SRP-6a PIN pairing and credential storage hooks.\n\nEvidence: airplay2/HapPairing.kt:51",
+      "tag": "Code"
+    },
+    {
+      "id": "fAlac",
+      "type": "backend",
+      "label": "AlacEncoder",
+      "explanation": "Lossless ALAC encoding of captured PCM.\n\nEvidence: audio/AlacEncoder.kt",
+      "tag": "Code"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Stream engine",
+      "wraps": [
+        "fSession",
+        "fFactory",
+        "fSink"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "AirPlay 2 sink",
+      "wraps": [
+        "fPtp",
+        "fPair"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "RAOP sink",
+      "wraps": [
+        "fAlac"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "fSession-to-fFactory",
+      "from": "fSession",
+      "to": "fFactory",
+      "label": "Creates a sink per speaker · call"
+    },
+    {
+      "id": "fFactory-to-fSink",
+      "from": "fFactory",
+      "to": "fSink",
+      "label": "Returns sinks typed as · interface"
+    }
+  ]
+}
