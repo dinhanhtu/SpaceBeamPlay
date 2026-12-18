@@ -35,9 +35,10 @@ class VuPainter(private val dp: Float, textPx: Float, private val appDim: Int, p
         canvas.save()
         var iw = w
         var ih = h
-        if (theme.lit) {
-            backdrop.draw(canvas, w, h, theme)
-            val pad = backdrop.padding
+        if (theme.lit) backdrop.draw(canvas, w, h, theme, square = expanded)
+        if (theme.lit || expanded) {
+            // Full screen keeps the drawing clear of the screen edge, lit or not.
+            val pad = if (expanded) EXPANDED_PAD_DP * dp else backdrop.padding
             canvas.translate(pad, pad)
             iw -= 2 * pad
             ih -= 2 * pad
@@ -158,6 +159,7 @@ class VuPainter(private val dp: Float, textPx: Float, private val appDim: Int, p
         const val REFERENCE_DP = 360f
         const val MAX_SCALE = 3f
         const val LIT_DIM_ALPHA = 40
+        const val EXPANDED_PAD_DP = 24f
         const val GREEN = 0xFF43A047.toInt()
         const val AMBER = 0xFFFFB300.toInt()
         const val RED = 0xFFE53935.toInt()
