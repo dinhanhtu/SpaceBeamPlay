@@ -158,6 +158,14 @@ uses android's `audioplaybackcapture` api to capture system audio, then streams 
 └─────────────┘     └──────────────┘     └────────────────┘
 ```
 
+### architecture
+
+c4 model of the app (context, containers, components, code), generated from the source with the `sdd-architecture` skill. the model is [docs/architecture.json](docs/architecture.json); [docs/architecture.html](docs/architecture.html) is the full page with the code level, open it in a browser. regenerate with `em render-architecture docs/architecture.json` after structural changes.
+
+<div align="center">
+  <img src="images/architecture.png" width="720" alt="c4 architecture of spacebeamplay: system context, containers and components" />
+</div>
+
 ### technical details
 
 - capture: mediaprojection playback capture.
