@@ -38,6 +38,7 @@ import com.airplay.streamer.R
 import com.airplay.streamer.discovery.AirPlayDevice
 import com.airplay.streamer.engine.AudioRecordSource
 import com.airplay.streamer.engine.PcmSource
+import com.airplay.streamer.ui.FloatingMeter
 import com.airplay.streamer.engine.SessionSettings
 import com.airplay.streamer.engine.SessionState
 import com.airplay.streamer.engine.SpeakerStatus
@@ -122,6 +123,9 @@ class AudioCaptureService : Service() {
 
         /** Levels captured since the last call, for the UI meter. */
         fun takeLevels(): VuReading? = instance?.session?.engine?.meter?.take()
+
+        /** Re-reads the floating-meter settings while a session is running. */
+        fun refreshFloatingMeter() { instance?.mainHandler?.post { instance?.syncFloatingMeter() } }
     }
 
     private val errorHandler = CoroutineExceptionHandler { _, e -> LogServer.log("E/Service: ${e.stackTraceToString()}") }
@@ -131,6 +135,7 @@ class AudioCaptureService : Service() {
 
     private var mediaProjection: MediaProjection? = null
     private var session: StreamSession? = null
+    private var floatingMeter: FloatingMeter? = null
     private var sessionJobs = mutableListOf<Job>()
 
     private lateinit var tracker: MediaInfoTracker
@@ -156,6 +161,7 @@ class AudioCaptureService : Service() {
 
     override fun onDestroy() {
         endSession("service destroyed")
+        hideFloatingMeter()
         releaseProjection()
         scope.cancel()
         instance = null
@@ -353,6 +359,7 @@ class AudioCaptureService : Service() {
     }
 
     private fun onSessionStarted(s: StreamSession) {
+        syncFloatingMeter()
         acquireLocks()
         if (prefs.silencePhone) silencePhone()
         tracker.start()
@@ -450,6 +457,7 @@ class AudioCaptureService : Service() {
     private fun endSession(reason: String) {
         val s = session ?: return
         session = null
+        hideFloatingMeter()
         LogServer.log("Ending session: $reason")
         sleepJob?.cancel()
         _sleepAt.value = 0
@@ -498,6 +506,18 @@ class AudioCaptureService : Service() {
     }
 
     private var standbyJob: Job? = null
+
+    private fun hideFloatingMeter() {
+        floatingMeter?.hide()
+        floatingMeter = null
+    }
+
+    /** Shows or hides the floating meter to match the setting; main thread only. */
+    private fun syncFloatingMeter() {
+        hideFloatingMeter()
+        if (session == null || !prefs.floatMeter) return
+        floatingMeter = FloatingMeter(this, prefs).also { it.show() }
+    }
 
     private fun stopSelfIfIdle() {
         if (session == null && mediaProjection == null) {

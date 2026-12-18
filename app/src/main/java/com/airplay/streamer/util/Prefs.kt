@@ -87,6 +87,23 @@ class Prefs(context: Context) {
         get() = VuTheme.parse(raw.getString("vu_theme", null))
         set(v) = raw.edit().putString("vu_theme", v.name).apply()
 
+    /** Show the level meter in a window over other apps while streaming. */
+    var floatMeter: Boolean
+        get() = raw.getBoolean("float_meter", false)
+        set(v) = raw.edit().putBoolean("float_meter", v).apply()
+
+    var floatX: Int
+        get() = raw.getInt("float_x", -1)
+        set(v) = raw.edit().putInt("float_x", v).apply()
+
+    var floatY: Int
+        get() = raw.getInt("float_y", -1)
+        set(v) = raw.edit().putInt("float_y", v).apply()
+
+    var floatZoom: Float
+        get() = raw.getFloat("float_zoom", 1f)
+        set(v) = raw.edit().putFloat("float_zoom", v).apply()
+
     var keepScreenOn: Boolean
         get() = raw.getBoolean("keep_screen_on", false)
         set(v) = raw.edit().putBoolean("keep_screen_on", v).apply()

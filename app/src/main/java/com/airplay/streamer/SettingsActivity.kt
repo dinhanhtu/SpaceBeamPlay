@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.airplay.streamer.service.AudioCaptureService
 import com.airplay.streamer.service.MediaInfoTracker
 import com.airplay.streamer.service.StreamController
 import com.airplay.streamer.util.LogServer
@@ -109,6 +110,7 @@ class SettingsActivity : AppCompatActivity() {
                 .setTitle("level meter")
                 .setSingleChoiceItems(VuLook.entries.map { it.label }.toTypedArray(), prefs.vuLook.ordinal) { d, i ->
                     prefs.vuLook = VuLook.entries[i]
+                    AudioCaptureService.refreshFloatingMeter()
                     d.dismiss()
                     recreate()
                 }
@@ -120,10 +122,23 @@ class SettingsActivity : AppCompatActivity() {
                 .setTitle("meter face")
                 .setSingleChoiceItems(VuTheme.entries.map { it.label }.toTypedArray(), prefs.vuTheme.ordinal) { d, i ->
                     prefs.vuTheme = VuTheme.entries[i]
+                    AudioCaptureService.refreshFloatingMeter()
                     d.dismiss()
                     recreate()
                 }
                 .show()
+        }
+
+        switch("floating meter", "the level meter in a window over other apps while streaming. drag it to move, drag its corner or pinch to resize.", prefs.floatMeter) { on ->
+            if (on && !Settings.canDrawOverlays(this)) {
+                // Granted on a system page; the user flips the switch again on return.
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                prefs.floatMeter = false
+                recreate()
+            } else {
+                prefs.floatMeter = on
+                AudioCaptureService.refreshFloatingMeter()
+            }
         }
 
         section("system integration")

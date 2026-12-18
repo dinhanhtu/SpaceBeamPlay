@@ -37,6 +37,17 @@ class VuMeterView @JvmOverloads constructor(
             invalidate()
         }
 
+    /** Size of the drawing relative to its dp design; the caller sizes the view to match. */
+    var zoom = 1f
+        set(value) {
+            field = value
+            painter.zoom = value
+            invalidate()
+        }
+
+    /** Height the current look and face want at zoom 1. */
+    fun naturalHeight(): Int = painter.heightFor(look)
+
     var theme = VuTheme.APP
         set(value) {
             field = value

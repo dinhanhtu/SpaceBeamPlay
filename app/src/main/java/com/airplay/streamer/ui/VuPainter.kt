@@ -23,6 +23,9 @@ class VuPainter(private val dp: Float, textPx: Float, private val appDim: Int, p
     /** Full-screen mode: the same drawing, scaled up, with the tall columns spread over the width. */
     var expanded = false
 
+    /** Scales the dp design up or down when the view is not [expanded] (the floating meter). */
+    var zoom = 1f
+
     /** The height the look wants when the layout leaves it free. */
     fun heightFor(look: VuLook): Int = (if (theme.lit && look != VuLook.OFF) 2 * backdrop.padding else 0f).toInt() + (dp * when (look) {
         VuLook.BARS -> 40f
@@ -51,7 +54,8 @@ class VuPainter(private val dp: Float, textPx: Float, private val appDim: Int, p
             canvas.scale(s, s)
             render(canvas, look, iw / s, ih / s, ch)
         } else {
-            render(canvas, look, iw, ih, ch)
+            canvas.scale(zoom, zoom)
+            render(canvas, look, iw / zoom, ih / zoom, ch)
         }
         canvas.restore()
     }
