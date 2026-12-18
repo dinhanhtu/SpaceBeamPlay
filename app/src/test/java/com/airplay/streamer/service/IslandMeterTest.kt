@@ -11,13 +11,14 @@ class IslandMeterTest {
 
     @Test fun fullScaleLightsEverySegment() = assertEquals(IslandMeter.SEGMENTS, IslandMeter.litSegments(0f))
 
-    @Test fun halfwayLightsHalf() = assertEquals(4, IslandMeter.litSegments(-24f))
+    @Test fun halfwayLightsHalf() = assertEquals(IslandMeter.SEGMENTS / 2, IslandMeter.litSegments(-24f))
 
     @Test fun topSegmentIsRedAndLowOnesAreGreen() {
         val red = IslandMeter.segmentColor(IslandMeter.SEGMENTS - 1)
         val green = IslandMeter.segmentColor(0)
         assertEquals(false, red == green)
         // Green must hold until the amber threshold, as in the app's own meter.
-        assertEquals(green, IslandMeter.segmentColor(4))
+        assertEquals(green, IslandMeter.segmentColor(9))
+        assertEquals(false, green == IslandMeter.segmentColor(10))
     }
 }

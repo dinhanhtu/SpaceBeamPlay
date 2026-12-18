@@ -10,7 +10,7 @@ object Vu {
     const val AMBER_DB = -18f
     const val RED_DB = -6f
 
-    private const val FALL_DB_S = 36f
+    const val FALL_DB_S = 36f
     private const val PEAK_HOLD_MS = 1200L
     private const val PEAK_FALL_DB_S = 18f
 
@@ -21,7 +21,7 @@ object Vu {
     fun fraction(db: Float): Float = ((db - FLOOR_DB) / -FLOOR_DB).coerceIn(0f, 1f)
 
     /** One channel as drawn, in dB: the bar and the held peak. */
-    class Channel {
+    class Channel(private val fallDbS: Float = FALL_DB_S) {
         var level = FLOOR_DB
             private set
         var peak = FLOOR_DB
@@ -31,7 +31,7 @@ object Vu {
         /** The bar rises at once and sinks at a fixed rate; the peak is held, then sinks slower. */
         fun step(rmsDb: Float, peakDb: Float, dtMs: Long) {
             val dt = dtMs / 1000f
-            level = if (rmsDb >= level) rmsDb else max(level - FALL_DB_S * dt, rmsDb)
+            level = if (rmsDb >= level) rmsDb else max(level - fallDbS * dt, rmsDb)
             if (peakDb >= peak) {
                 peak = peakDb
                 holdMs = PEAK_HOLD_MS

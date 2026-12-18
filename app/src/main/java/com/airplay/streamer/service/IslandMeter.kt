@@ -18,8 +18,8 @@ class IslandMeter(
     private val active: () -> Boolean,
     private val repost: () -> Unit,
 ) {
-    private val left = Vu.Channel()
-    private val right = Vu.Channel()
+    private val left = Vu.Channel(FALL_DB_S)
+    private val right = Vu.Channel(FALL_DB_S)
 
     /** The latest picture; null until the first tick, so the island starts with its plain icon. */
     @Volatile var bars: Bitmap? = null
@@ -49,18 +49,18 @@ class IslandMeter(
     }
 
     private fun draw(levelL: Float, levelR: Float): Bitmap {
-        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val colW = (SIZE - 3 * MARGIN) / 2f
-        val segH = (SIZE - 2 * MARGIN - (SEGMENTS - 1) * GAP) / SEGMENTS
-        for ((col, level) in listOf(levelL, levelR).withIndex()) {
-            val x = MARGIN + col * (colW + MARGIN)
+        val rowH = (HEIGHT - 3 * MARGIN) / 2f
+        val segW = (WIDTH - 2 * MARGIN - (SEGMENTS - 1) * GAP) / SEGMENTS
+        for ((row, level) in listOf(levelL, levelR).withIndex()) {
+            val y = MARGIN + row * (rowH + MARGIN)
             val lit = litSegments(level)
             for (i in 0 until SEGMENTS) {
-                val bottom = SIZE - MARGIN - i * (segH + GAP)
+                val x = MARGIN + i * (segW + GAP)
                 paint.color = if (i < lit) segmentColor(i) else UNLIT
-                c.drawRoundRect(RectF(x, bottom - segH, x + colW, bottom), 2f, 2f, paint)
+                c.drawRoundRect(RectF(x, y, x + segW, y + rowH), 1.5f, 1.5f, paint)
             }
         }
         return bmp
@@ -68,10 +68,16 @@ class IslandMeter(
 
     internal companion object {
         const val PERIOD_MS = 250L
-        const val SEGMENTS = 8
-        private const val SIZE = 72
-        private const val MARGIN = 6f
-        private const val GAP = 3f
+        // Fine steps and a slow fall: a post is the only frame the island gets, so this keeps
+        // the jumps between frames small.
+        const val SEGMENTS = 16
+        private const val FALL_DB_S = 14f
+        // Bars lie flat (left over right). The island scales a picture to fit its icon slot, so a
+        // square one gets the tallest bars; a wide one would just shrink.
+        private const val WIDTH = 96
+        private const val HEIGHT = 96
+        private const val MARGIN = 4f
+        private const val GAP = 1.5f
         private const val UNLIT = 0x33FFFFFF
         private const val GREEN = 0xFF3DDC84.toInt()
         private const val AMBER = 0xFFFFB300.toInt()

@@ -12,7 +12,7 @@ class FocusIslandTest {
 
     @Test
     fun speakerNameWithQuoteKeepsParamsParseable() {
-        val json = FocusIsland.params("""Kim's "Den"""", "streaming", "miui.focus.pic_speaker")
+        val json = FocusIsland.params("""Kim's "Den"""", "streaming", null)
         // Unescaped quotes would end a string early; count only the unescaped ones.
         val bare = json.replace("\\\"", "").count { it == '"' }
         assertEquals(0, bare % 2)
@@ -20,8 +20,22 @@ class FocusIslandTest {
     }
 
     @Test
-    fun bothIslandSizesUseTheGivenPicture() {
+    fun meterTakesTheBigIslandsLeftSlotAndTheSmallIsland() {
         val json = FocusIsland.params("t", "c", "miui.focus.pic_meter")
         assertEquals(2, Regex("\"pic\":\"miui.focus.pic_meter\"").findAll(json).count())
+        assertTrue(json.contains(""""imageTextInfoLeft":{"type":1,"picInfo":{"type":1,"pic":"miui.focus.pic_meter"}},"picInfo":{"type":1,"pic":"miui.focus.pic_speaker"}}"""))
+    }
+
+    @Test
+    fun withoutAMeterTheSpeakerIconStandsInForSmallIsland() {
+        val json = FocusIsland.params("t", "c", null)
+        assertTrue(json.contains(""""smallIslandArea":{"picInfo":{"type":1,"pic":"miui.focus.pic_speaker"}}"""))
+        assertTrue(!json.contains("pic_meter"))
+    }
+
+    @Test
+    fun islandShowsOnlyThePictureNoText() {
+        val json = FocusIsland.params("name", "c", "miui.focus.pic_meter")
+        assertTrue(!json.contains("textInfo"))
     }
 }

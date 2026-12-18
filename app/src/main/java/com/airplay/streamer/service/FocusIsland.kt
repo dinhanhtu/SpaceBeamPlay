@@ -25,14 +25,15 @@ object FocusIsland {
     private var permissionAt = -PERMISSION_TTL_MS
     private var permission = false
 
-    /** [meter], when given, replaces the speaker glyph in both island sizes. */
+    /** [meter], when given, takes the big island's left icon slot and the small island; the speaker moves right. */
     fun apply(context: Context, builder: NotificationCompat.Builder, title: String, text: String, meter: Bitmap?) {
         if (!available(context)) return
-        val icon = if (meter != null) Icon.createWithBitmap(meter) else Icon.createWithResource(context, R.drawable.ic_speaker)
-        val key = if (meter != null) PIC_METER else PIC
-        val pics = Bundle().apply { putParcelable(key, icon) }
+        val pics = Bundle().apply {
+            putParcelable(PIC, Icon.createWithResource(context, R.drawable.ic_speaker))
+            if (meter != null) putParcelable(PIC_METER, Icon.createWithBitmap(meter))
+        }
         builder.addExtras(Bundle().apply { putBundle(PICS, pics) })
-        builder.extras.putString(PARAM, params(title, text, key))
+        builder.extras.putString(PARAM, params(title, text, if (meter != null) PIC_METER else null))
     }
 
     /** The permission query is a cross-process call, so it is cached; the protocol read is cheap and goes first. */
@@ -57,15 +58,17 @@ object FocusIsland {
     }
 
     /** Hand-built: org.json is a stub in unit tests, and only two strings vary. */
-    internal fun params(title: String, text: String, picKey: String): String {
+    internal fun params(title: String, text: String, meterKey: String?): String {
         val t = escape(title)
         val c = escape(text)
-        val pic = """{"type":1,"pic":"$picKey"}"""
+        val speaker = """{"type":1,"pic":"$PIC"}"""
+        val meter = meterKey?.let { """{"type":1,"pic":"$it"}""" }
         return """{"param_v2":{"protocol":1,"business":"airplay","updatable":true,""" +
             """"islandFirstFloat":false,"enableFloat":false,"ticker":"$t","aodTitle":"$t",""" +
             """"param_island":{"islandProperty":1,""" +
-            """"bigIslandArea":{"imageTextInfoLeft":{"type":1,"picInfo":$pic,"textInfo":{"title":"$t"}}},""" +
-            """"smallIslandArea":{"picInfo":$pic}},""" +
+            """"bigIslandArea":{"imageTextInfoLeft":{"type":1,"picInfo":${meter ?: speaker}}""" +
+            (if (meter != null) ""","picInfo":$speaker""" else "") + "}," +
+            """"smallIslandArea":{"picInfo":${meter ?: speaker}}},""" +
             """"baseInfo":{"type":1,"title":"$t","content":"$c"}}}"""
     }
 
