@@ -24,6 +24,7 @@ import com.airplay.streamer.service.StreamController
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.ui.DotField
 import com.airplay.streamer.ui.VuLook
+import com.airplay.streamer.ui.VuTheme
 import com.airplay.streamer.util.Prefs
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.DynamicColors
@@ -104,6 +105,17 @@ class SettingsActivity : AppCompatActivity() {
                 .setTitle("level meter")
                 .setSingleChoiceItems(VuLook.entries.map { it.label }.toTypedArray(), prefs.vuLook.ordinal) { d, i ->
                     prefs.vuLook = VuLook.entries[i]
+                    d.dismiss()
+                    recreate()
+                }
+                .show()
+        }
+
+        action("meter face", { prefs.vuTheme.label }) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("meter face")
+                .setSingleChoiceItems(VuTheme.entries.map { it.label }.toTypedArray(), prefs.vuTheme.ordinal) { d, i ->
+                    prefs.vuTheme = VuTheme.entries[i]
                     d.dismiss()
                     recreate()
                 }

@@ -37,6 +37,14 @@ class VuMeterView @JvmOverloads constructor(
             invalidate()
         }
 
+    var theme = VuTheme.APP
+        set(value) {
+            field = value
+            painter.theme = value
+            requestLayout()
+            invalidate()
+        }
+
     var look = VuLook.BARS
         set(value) {
             field = value

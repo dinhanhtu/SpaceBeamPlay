@@ -3,15 +3,20 @@ package com.airplay.streamer.ui
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import androidx.core.graphics.ColorUtils
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Draws the two channels of a [VuMeterView] in each look. */
-class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text: Int) {
+class VuPainter(private val dp: Float, textPx: Float, private val appDim: Int, private val appText: Int) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = text; textSize = textPx }
+    private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = appText; textSize = textPx }
+    private val backdrop = VuBackdrop(dp)
+    private var dim = appDim
+
+    var theme = VuTheme.APP
     private val arc = RectF()
     private val names = arrayOf("L", "R")
 
@@ -19,7 +24,7 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
     var expanded = false
 
     /** The height the look wants when the layout leaves it free. */
-    fun heightFor(look: VuLook): Int = (dp * when (look) {
+    fun heightFor(look: VuLook): Int = (if (theme.lit && look != VuLook.OFF) 2 * backdrop.padding else 0f).toInt() + (dp * when (look) {
         VuLook.BARS -> 40f
         VuLook.NEEDLE -> 120f
         VuLook.TALL -> 120f
@@ -27,12 +32,26 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
     }).toInt()
 
     fun draw(canvas: Canvas, look: VuLook, w: Float, h: Float, ch: Array<Vu.Channel>) {
-        if (!expanded) return render(canvas, look, w, h, ch)
-        // Scaling the canvas keeps every proportion and label size tied to the dp design.
-        val s = (w / (REFERENCE_DP * dp)).coerceIn(1f, MAX_SCALE)
         canvas.save()
-        canvas.scale(s, s)
-        render(canvas, look, w / s, h / s, ch)
+        var iw = w
+        var ih = h
+        if (theme.lit) {
+            backdrop.draw(canvas, w, h, theme)
+            val pad = backdrop.padding
+            canvas.translate(pad, pad)
+            iw -= 2 * pad
+            ih -= 2 * pad
+        }
+        label.color = if (theme.lit) theme.ink else appText
+        dim = if (theme.lit) ColorUtils.setAlphaComponent(theme.ink, LIT_DIM_ALPHA) else appDim
+        if (expanded) {
+            // Scaling the canvas keeps every proportion and label size tied to the dp design.
+            val s = (iw / (REFERENCE_DP * dp)).coerceIn(1f, MAX_SCALE)
+            canvas.scale(s, s)
+            render(canvas, look, iw / s, ih / s, ch)
+        } else {
+            render(canvas, look, iw, ih, ch)
+        }
         canvas.restore()
     }
 
@@ -138,6 +157,7 @@ class VuPainter(private val dp: Float, textPx: Float, private val dim: Int, text
         const val SWING = 45.0
         const val REFERENCE_DP = 360f
         const val MAX_SCALE = 3f
+        const val LIT_DIM_ALPHA = 40
         const val GREEN = 0xFF43A047.toInt()
         const val AMBER = 0xFFFFB300.toInt()
         const val RED = 0xFFE53935.toInt()

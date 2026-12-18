@@ -1,6 +1,8 @@
 package com.airplay.streamer
 
 import android.os.Bundle
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -19,13 +21,15 @@ class VuFullscreenActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val meter = VuMeterView(this).apply {
             expanded = true
-            look = Prefs(this@VuFullscreenActivity).vuLook
+            val prefs = Prefs(this@VuFullscreenActivity)
+            look = prefs.vuLook
+            theme = prefs.vuTheme
             source = { AudioCaptureService.takeLevels() }
             contentDescription = getString(R.string.vu_fullscreen_description)
             setOnClickListener { finish() }
-            setPadding(PAD_DP.dp, PAD_DP.dp, PAD_DP.dp, PAD_DP.dp)
         }
-        setContentView(meter)
+        // A margin, not padding: the lit panel is drawn by the view and must not run to the screen edge.
+        setContentView(meter, ViewGroup.MarginLayoutParams(MATCH_PARENT, MATCH_PARENT).apply { setMargins(MARGIN_DP.dp, MARGIN_DP.dp, MARGIN_DP.dp, MARGIN_DP.dp) })
         // A meter is watched, not touched: keep the screen on and the system bars out of the way.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -38,6 +42,6 @@ class VuFullscreenActivity : AppCompatActivity() {
     private val Int.dp get() = (this * resources.displayMetrics.density).toInt()
 
     private companion object {
-        const val PAD_DP = 24
+        const val MARGIN_DP = 24
     }
 }
