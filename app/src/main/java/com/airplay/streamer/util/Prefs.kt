@@ -18,6 +18,17 @@ class Prefs(context: Context) {
         get() = raw.getInt("latency_ms", 1000)
         set(v) = raw.edit().putInt("latency_ms", v).apply()
 
+    /** Tone trims in dB (-10..10) applied to the whole stream: sub bass, mid, super treble. */
+    var toneBass: Int
+        get() = raw.getInt("tone_bass", 0)
+        set(v) = raw.edit().putInt("tone_bass", v).apply()
+    var toneMid: Int
+        get() = raw.getInt("tone_mid", 0)
+        set(v) = raw.edit().putInt("tone_mid", v).apply()
+    var toneTreble: Int
+        get() = raw.getInt("tone_treble", 0)
+        set(v) = raw.edit().putInt("tone_treble", v).apply()
+
     /** Send uncompressed PCM instead of ALAC (more bandwidth, zero encode cost). */
     var preferPcm: Boolean
         get() = raw.getBoolean("prefer_pcm", false)

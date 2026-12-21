@@ -1,6 +1,7 @@
 package com.airplay.streamer.engine
 
 import android.os.Process
+import com.airplay.streamer.audio.ToneEq
 import com.airplay.streamer.util.LogServer
 import com.airplay.streamer.util.NtpClock
 import java.util.concurrent.CopyOnWriteArrayList
@@ -21,6 +22,9 @@ class StreamEngine(latencyMs: Int) {
     @Volatile private var running = false
     private var thread: Thread? = null
     private var source: PcmSource? = null
+
+    /** Sub bass / mid / treble trim applied to every packet before it reaches any sink. */
+    val tone = ToneEq(SAMPLE_RATE)
 
     /** Stereo levels for the UI meter. */
     val meter = LevelMeter()
@@ -111,7 +115,9 @@ class StreamEngine(latencyMs: Int) {
             }
             timeline.onFramesCaptured(frameIndex + AudioPacket.FRAMES, now)
 
+            // Silence is judged on the raw capture: a filter tail must not look like sound.
             val peak = peakOf(buffer)
+            tone.process(buffer, peak == 0)
             meter.update(buffer)
             silenceMs = if (peak == 0) silenceMs + PACKET_MS else 0
             dispatch(AudioPacket(buffer, frameIndex, peak == 0))

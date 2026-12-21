@@ -127,6 +127,12 @@ class AudioCaptureService : Service() {
         /** Re-reads the floating-meter settings while a session is running. */
         fun refreshFloatingMeter() { instance?.mainHandler?.post { instance?.syncFloatingMeter() } }
 
+        /** Applies the tone trims from settings to the stream that is running, if any. */
+        fun refreshTone() {
+            val service = instance ?: return
+            service.session?.engine?.tone?.set(service.prefs.toneBass, service.prefs.toneMid, service.prefs.toneTreble)
+        }
+
         fun refreshFloatingOpacity() { instance?.mainHandler?.post { instance?.floatingMeter?.applyOpacity() } }
 
         @Volatile private var floatingSuspended = false
@@ -341,6 +347,7 @@ class AudioCaptureService : Service() {
                 }
             }
         }
+        s.engine.tone.set(prefs.toneBass, prefs.toneMid, prefs.toneTreble)
         session = s
         islandMeter.start()
         s.start(source)

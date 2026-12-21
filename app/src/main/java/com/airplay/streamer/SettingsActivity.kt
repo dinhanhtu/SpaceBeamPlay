@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.airplay.streamer.audio.ToneEq
 import com.airplay.streamer.service.AudioCaptureService
 import com.airplay.streamer.service.MediaInfoTracker
 import com.airplay.streamer.service.StreamController
@@ -83,6 +84,11 @@ class SettingsActivity : AppCompatActivity() {
         switch("prefer airplay 2", "use airplay 2 for speakers that support both. airplay 1 is simpler and works with more receivers.", prefs.preferAirPlay2) { prefs.preferAirPlay2 = it }
         switch("stream game sounds", "off: games keep playing on the phone while music goes to the speakers. applies to the next stream.", prefs.includeGames) { prefs.includeGames = it }
         switch("show track info on speakers", "send song title, artist, artwork and progress to speakers with a display.", prefs.sendMetadata) { prefs.sendMetadata = it }
+
+        section("tone")
+        toneSlider("sub bass", "31-63 Hz", prefs.toneBass) { prefs.toneBass = it }
+        toneSlider("mid", "250 Hz-4 kHz", prefs.toneMid) { prefs.toneMid = it }
+        toneSlider("super treble", "16 kHz", prefs.toneTreble) { prefs.toneTreble = it }
 
         section("phone")
         switch("keep phone silent", "mute the phone's own speaker while streaming (the stream itself is unaffected).", prefs.silencePhone) { prefs.silencePhone = it }
@@ -376,6 +382,15 @@ class SettingsActivity : AppCompatActivity() {
         refreshers += { sum.text = summary() }
         r.setOnClickListener { onClick() }
         container.addView(r)
+    }
+
+    /** One tone trim in whole dB; it changes the stream that is playing as the slider moves. */
+    private fun toneSlider(title: String, range: String, value: Int, set: (Int) -> Unit) {
+        slider(
+            title, "$range, every speaker. a boost lowers the whole stream a little so it cannot clip.",
+            -ToneEq.MAX_DB.toFloat(), ToneEq.MAX_DB.toFloat(), 1f, value.toFloat(),
+            { if (it == 0f) "0 dB" else "%+d dB".format(it.toInt()) },
+        ) { set(it.toInt()); AudioCaptureService.refreshTone() }
     }
 
     private fun slider(
