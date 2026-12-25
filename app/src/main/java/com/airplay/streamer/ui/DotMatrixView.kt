@@ -12,7 +12,7 @@ import kotlin.math.ceil
 import kotlin.random.Random
 
 /**
- * A quiet animated dot grid behind the speaker list, so an empty or short list is not a blank card.
+ * A quiet animated hex dot grid behind the speaker list, so an empty or short list is not a blank card.
  * Draws nothing interactive and stops its frame loop whenever it is not on screen.
  */
 class DotMatrixView @JvmOverloads constructor(
@@ -90,24 +90,27 @@ class DotMatrixView @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
-        val cols = ceil(width / pitchPx).toInt()
+        val cols = DotField.columnsFor(width.toFloat(), pitchPx)
         val rows = ceil(height / pitchPx).toInt()
-        if (cols == 0 || rows == 0) return
-        val resx = cols * DotField.PITCH
+        if (rows == 0) return
+        val resx = (cols + 0.5f) * DotField.PITCH
         val resy = rows * DotField.PITCH
         val t = if (startMs == 0L) 0f else (System.currentTimeMillis() - startMs) / 1000f
         val fixed = mode >= 0
         val style = if (fixed) mode else DotField.styleAt(first, t)
         val prev = (style + DotField.STYLES - 1) % DotField.STYLES
         val blend = if (fixed) 1f else DotField.blendAt(t)
-        // Centre the grid so the leftover pixels split evenly between both edges.
-        val ox = (width - cols * pitchPx) / 2f
+        // Centre the grid so the leftover pixels split evenly between both edges; the extra half
+        // pitch is the stagger of the odd rows.
+        val ox = (width - (cols + 0.5f) * pitchPx) / 2f
         val oy = (height - rows * pitchPx) / 2f
 
         for (gy in 0 until rows) {
             val py = (gy + 0.5f) * DotField.PITCH
+            val shift = DotField.stagger(gy)
             for (gx in 0 until cols) {
-                val px = (gx + 0.5f) * DotField.PITCH
+                // Sampled where the dot really sits, so the staggered rows light up in step.
+                val px = (gx + 0.5f + shift) * DotField.PITCH
                 DotField.sample(style, t, px, py, resx, resy, now)
                 var glow = now[0]
                 var tint = now[1]
@@ -119,7 +122,7 @@ class DotMatrixView @JvmOverloads constructor(
                 val lit = ColorUtils.blendARGB(accent, second, tint)
                 paint.color = ColorUtils.blendARGB(dimColor, lit, glow)
                 val radius = pitchPx * (0.07f + 0.13f * glow)
-                canvas.drawCircle(ox + (gx + 0.5f) * pitchPx, oy + (gy + 0.5f) * pitchPx, radius, paint)
+                canvas.drawCircle(ox + (gx + 0.5f + shift) * pitchPx, oy + (gy + 0.5f) * pitchPx, radius, paint)
             }
         }
     }

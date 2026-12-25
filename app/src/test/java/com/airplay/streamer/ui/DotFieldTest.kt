@@ -40,6 +40,17 @@ class DotFieldTest {
         assertEquals(DotField.CYCLE, DotField.normalize(-7))
     }
 
+    @Test fun oddRowsShiftHalfAPitchAndStillFitTheWidth() {
+        assertEquals(0f, DotField.stagger(0), 0f)
+        assertEquals(0.5f, DotField.stagger(1), 0f)
+        for (w in listOf(1f, 20f, 100f, 361f, 1080f)) {
+            val cols = DotField.columnsFor(w, 20f)
+            assertTrue("at least one dot at width $w", cols >= 1)
+            // The right-most dot of a shifted row, centred in its cell, must not pass the edge.
+            if (w >= 40f) assertTrue("width $w cols $cols", (cols + 0.5f) * 20f <= w)
+        }
+    }
+
     @Test fun everyStyleHasAName() {
         assertEquals(DotField.STYLES, DotField.NAMES.size)
     }

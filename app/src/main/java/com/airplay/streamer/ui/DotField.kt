@@ -25,6 +25,12 @@ object DotField {
 
     val NAMES = arrayOf("aurora", "ripple", "rain", "plasma", "stars", "radar")
 
+    /** Odd rows sit half a pitch to the right, as in dotmatrix's hex grid; 0 or 0.5 in pitches. */
+    fun stagger(row: Int): Float = if (row and 1 == 1) 0.5f else 0f
+
+    /** Dots per row so the shifted odd rows still end inside [width]. */
+    fun columnsFor(width: Float, pitch: Float): Int = max(1, floor(width / pitch - 0.5f).toInt())
+
     /** A stored value from an older or newer build may not name a style we have. */
     fun normalize(mode: Int): Int = if (mode == OFF || mode in 0 until STYLES) mode else CYCLE
 
