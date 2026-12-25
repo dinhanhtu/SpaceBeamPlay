@@ -119,7 +119,7 @@ object LogServer {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="refresh" content="2">
-    <title>centuryplay logs</title>
+    <title>SpaceBeamPlay logs</title>
     <style>
         body { 
             background: #1e1e1e; 
@@ -146,7 +146,7 @@ object LogServer {
     </style>
 </head>
 <body>
-    <h1>🔊 centuryplay logs (auto-refresh 2s)</h1>
+    <h1>🔊 SpaceBeamPlay logs (auto-refresh 2s)</h1>
     <pre>$logContent</pre>
 </body>
 </html>

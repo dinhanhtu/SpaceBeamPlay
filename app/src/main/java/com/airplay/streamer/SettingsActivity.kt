@@ -196,7 +196,7 @@ class SettingsActivity : AppCompatActivity() {
             if (awm.isRequestPinAppWidgetSupported) {
                 awm.requestPinAppWidget(android.content.ComponentName(this, AirPlayWidget::class.java), null, null)
             } else {
-                Toast.makeText(this, "long-press your home screen → widgets → centuryplay", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "long-press your home screen → widgets → SpaceBeamPlay", Toast.LENGTH_LONG).show()
             }
         }
 
@@ -237,7 +237,7 @@ class SettingsActivity : AppCompatActivity() {
                 .setMessage(text)
                 .setPositiveButton("copy") { _, _ ->
                     val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("centuryplay", text))
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("SpaceBeamPlay", text))
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
@@ -248,22 +248,22 @@ class SettingsActivity : AppCompatActivity() {
         }
         action("copy log server link", { "http://<phone-ip>:8080/?t=… (or localhost after adb forward)" }) {
             val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("centuryplay", "http://<phone-ip>:8080/?t=${prefs.logToken}"))
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("SpaceBeamPlay", "http://<phone-ip>:8080/?t=${prefs.logToken}"))
             Toast.makeText(this, "copied; replace <phone-ip>", Toast.LENGTH_SHORT).show()
         }
         action("name on speakers", { prefs.senderName }) { editSenderName() }
         action("share debug log", { "attach this to a github issue if something doesn't work" }) {
-            val header = "centuryplay ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · android ${Build.VERSION.RELEASE} (sdk ${Build.VERSION.SDK_INT})\n" +
+            val header = "SpaceBeamPlay ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · android ${Build.VERSION.RELEASE} (sdk ${Build.VERSION.SDK_INT})\n" +
                 "capture pre-approved: ${StreamController.projectionPreApproved(this)}\n\n"
             val text = header + LogServer.snapshot().joinToString("\n")
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, "centuryplay debug log")
+                putExtra(Intent.EXTRA_SUBJECT, "SpaceBeamPlay debug log")
                 putExtra(Intent.EXTRA_TEXT, text.takeLast(200_000))
             }, "share debug log"))
         }
         action("add speaker manually", { "for receivers that don't show up automatically (ip:port)" }) { addManualDevice() }
-        action("version", { "centuryplay ${BuildConfig.VERSION_NAME} · airplay 1 + 2 · alac" }) {}
+        action("version", { "SpaceBeamPlay ${BuildConfig.VERSION_NAME} · airplay 1 + 2 · alac" }) {}
     }
 
     // ------------------------------------------------------------------ actions

@@ -58,7 +58,7 @@ class StreamMediaSession(
         session.setMetadata(
             MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, "centuryplay")
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, "SpaceBeamPlay")
                 .build()
         )
         setPlaying(true)
@@ -68,7 +68,7 @@ class StreamMediaSession(
     fun updateMetadata(title: String?, artist: String?, album: String?, art: Bitmap?, durationMs: Long, subtitle: String) {
         val b = MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, title ?: subtitle)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, artist ?: "centuryplay")
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, artist ?: "SpaceBeamPlay")
             .putString(MediaMetadata.METADATA_KEY_ALBUM, album ?: subtitle)
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, subtitle)
         if (durationMs > 0) b.putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
