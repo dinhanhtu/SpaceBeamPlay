@@ -230,7 +230,9 @@ a spare android phone can be a receiver too, no pi needed. [shairport-android](h
 2. open it, name the speaker and start the service. keep the phone on the same wifi as the one running SpaceBeamPlay, plugged in, and let the app ignore battery optimisation so android does not stop it with the screen off.
 3. the phone shows up in SpaceBeamPlay like any other speaker; tap it. use the phone's headphone jack or a bluetooth speaker paired to it for better sound than its own speaker.
 
-this is a third-party app and i have not tested it with SpaceBeamPlay; if the speaker does not appear, check [tested receivers](#tested-receivers) and the app's own notes.
+alternative: [AirSpeaker](https://play.google.com/store/apps/details?id=com.vnd.airplay) on google play (android 8.0 or newer) needs no sideloading. install it, open it and keep it running; the phone appears under the name shown in the app. the free version plays 30 minutes of music a day from 24 january 2027; a one-time in-app purchase removes the limit.
+
+both are third-party apps and i have not tested either with SpaceBeamPlay; if the speaker does not appear, check [tested receivers](#tested-receivers) and the app's own notes.
 
 ## limitations
 
