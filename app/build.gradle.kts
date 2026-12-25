@@ -12,8 +12,8 @@ android {
         applicationId = "com.airplay.streamer"
         minSdk = 30  // Android 11+ required for MediaRouter2 (AudioPlaybackCapture needs 10+)
         targetSdk = 35
-        versionCode = 10
-        versionName = "2.1.3"
+        versionCode = 11
+        versionName = "2.1.4"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

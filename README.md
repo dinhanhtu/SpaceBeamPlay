@@ -99,7 +99,7 @@ bottom line: excellent quality, but not bit-perfect hi-res. cd quality (16-bit/4
 
 ### from release
 
-download `SpaceBeamPlay-v2.1.3.apk` from the [latest release](https://github.com/dinhanhtu/SpaceBeamPlay/releases/latest). it installs over v2.0 and v1.x.
+download `SpaceBeamPlay-v2.1.4.apk` from the [latest release](https://github.com/dinhanhtu/SpaceBeamPlay/releases/latest). it installs over v2.0 and v1.x.
 every push to master also builds a debug apk (actions → build → artifacts).
 
 #### sideloaded apk: notifications denied (android 13+)
@@ -229,6 +229,9 @@ tips:
 - fairplay-only receivers can't be supported.
 
 ## changelog
+
+### v2.1.4 (december 2026)
+- the dotmatrix backdrop is a staggered hex grid, like the dotmatrix terminal tool.
 
 ### v2.1.3 (december 2026)
 - renamed to SpaceBeamPlay, with a dark neon theme and a new icon.
