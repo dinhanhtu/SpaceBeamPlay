@@ -5,7 +5,7 @@ stream audio from your android device to airplay speakers.
 ![android](https://img.shields.io/badge/android-11%2B-green)
 ![airplay](https://img.shields.io/badge/airplay-1%20%2B%202-blue)
 ![license](https://img.shields.io/badge/license-agpl--3.0-yellow)
-[![build](https://github.com/dinhanhtu/centuryplay/actions/workflows/build.yml/badge.svg)](https://github.com/dinhanhtu/centuryplay/actions/workflows/build.yml)
+[![build](https://github.com/dinhanhtu/SpaceBeamPlay/actions/workflows/build.yml/badge.svg)](https://github.com/dinhanhtu/SpaceBeamPlay/actions/workflows/build.yml)
 
 <div align="center">
   <img src="images/demo.gif" width="200" />
@@ -83,8 +83,8 @@ bottom line: excellent quality, but not bit-perfect hi-res. cd quality (16-bit/4
 
 1. clone the repository:
    ```bash
-   git clone https://github.com/dinhanhtu/centuryplay.git
-   cd centuryplay
+   git clone https://github.com/dinhanhtu/SpaceBeamPlay.git
+   cd SpaceBeamPlay
    ```
 
 2. build with gradle:
@@ -99,7 +99,7 @@ bottom line: excellent quality, but not bit-perfect hi-res. cd quality (16-bit/4
 
 ### from release
 
-download `centuryplay-v2.1.2.apk` from the [latest release](https://github.com/dinhanhtu/centuryplay/releases/latest). it installs over v2.0 and v1.x.
+download `centuryplay-v2.1.2.apk` from the [latest release](https://github.com/dinhanhtu/SpaceBeamPlay/releases/latest). it installs over v2.0 and v1.x.
 every push to master also builds a debug apk (actions → build → artifacts).
 
 #### sideloaded apk: notifications denied (android 13+)
@@ -160,7 +160,7 @@ uses android's `audioplaybackcapture` api to capture system audio, then streams 
 
 ### architecture
 
-c4 model of the app (context, containers, components, code), generated from the source with the `sdd-architecture` skill. the model is [docs/architecture.json](docs/architecture.json); [docs/architecture.archify.html](docs/architecture.archify.html) is the interactive version with one page per level up to the code level, [open it in the browser](https://dinhanhtu.github.io/centuryplay/architecture.archify.html). regenerate with `em render-architecture docs/architecture.json docs/architecture.archify.html --archify` after structural changes.
+c4 model of the app (context, containers, components, code), generated from the source with the `sdd-architecture` skill. the model is [docs/architecture.json](docs/architecture.json); [docs/architecture.archify.html](docs/architecture.archify.html) is the interactive version with one page per level up to the code level, [open it in the browser](https://dinhanhtu.github.io/SpaceBeamPlay/architecture.archify.html). regenerate with `em render-architecture docs/architecture.json docs/architecture.archify.html --archify` after structural changes.
 
 <div align="center">
   <img src="images/architecture.png" width="720" alt="c4 architecture of spacebeamplay: system context, containers and components" />
