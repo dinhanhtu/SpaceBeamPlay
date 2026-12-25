@@ -222,6 +222,16 @@ tips:
 - both zeros are 2.4 ghz only; if a pi drops out, move it closer or put it on ethernet (usb adapter).
 - raise the latency (limitations below) if a weak link stutters.
 
+## an old android phone as a speaker
+
+a spare android phone can be a receiver too, no pi needed. [shairport-android](https://github.com/hkfuertes/shairport-android) packages shairport sync as an app (airplay 1 and 2, android 8.1 or newer):
+
+1. on the old phone, download the apk from the [shairport-android releases](https://github.com/hkfuertes/shairport-android/releases/latest) and install it (allow installs from unknown sources).
+2. open it, name the speaker and start the service. keep the phone on the same wifi as the one running SpaceBeamPlay, plugged in, and let the app ignore battery optimisation so android does not stop it with the screen off.
+3. the phone shows up in SpaceBeamPlay like any other speaker; tap it. use the phone's headphone jack or a bluetooth speaker paired to it for better sound than its own speaker.
+
+this is a third-party app and i have not tested it with SpaceBeamPlay; if the speaker does not appear, check [tested receivers](#tested-receivers) and the app's own notes.
+
 ## limitations
 
 - some apps block audio capture (netflix, apple music) — SpaceBeamPlay tells you when that happens.
