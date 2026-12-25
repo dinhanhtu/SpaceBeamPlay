@@ -99,7 +99,7 @@ bottom line: excellent quality, but not bit-perfect hi-res. cd quality (16-bit/4
 
 ### from release
 
-download `centuryplay-v2.1.2.apk` from the [latest release](https://github.com/dinhanhtu/SpaceBeamPlay/releases/latest). it installs over v2.0 and v1.x.
+download `SpaceBeamPlay-v2.1.3.apk` from the [latest release](https://github.com/dinhanhtu/SpaceBeamPlay/releases/latest). it installs over v2.0 and v1.x.
 every push to master also builds a debug apk (actions → build → artifacts).
 
 #### sideloaded apk: notifications denied (android 13+)
@@ -229,6 +229,12 @@ tips:
 - fairplay-only receivers can't be supported.
 
 ## changelog
+
+### v2.1.3 (december 2026)
+- renamed to SpaceBeamPlay, with a dark neon theme and a new icon.
+- stereo level meter (bars, needle, tall looks) in a floating window you can move, resize and make see-through, full screen on tap, and on the xiaomi super island.
+- sub bass, mid and super treble tone trims.
+- dotmatrix animation behind the speaker list, with a setting to pick its style or turn it off; speaker connect/disconnect and play/pause show at once.
 
 ### v2.1.2 (october 2026)
 - shizuku at the top of settings: its state, what it unlocks (apple music, no capture prompt, silent phone, auto-play) and the next step.
